@@ -11,7 +11,7 @@ sha256sums=('@SHA256@')
 
 package_seqshell() {
     pkgdesc='Seq Desktop shell and independent lock screen for Hyprland'
-    depends=('quickshell>=0.3.2' 'hyprland' 'python' 'python-gobject' 'python-dasbus'
+    depends=('quickshell>=0.3.2' 'hyprland' 'hypridle' 'python' 'python-gobject' 'python-dasbus'
              'qt6-svg' 'qt6-wayland' 'pipewire' 'wireplumber' 'networkmanager'
              'swaync' 'brightnessctl' 'upower' 'ttf-nerd-fonts-symbols-mono'
              'noto-fonts' 'systemd' 'waybar' 'hyprlock' 'bluez' 'bluez-utils')

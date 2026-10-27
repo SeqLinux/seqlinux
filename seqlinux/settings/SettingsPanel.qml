@@ -282,6 +282,22 @@ PanelWindow {
                             font.pixelSize: 18
                             Layout.bottomMargin: 8
                         }
+                        LockSettings {
+                            service: root.desktopServices.idle
+                            visible: root.section === "lock"
+                            Layout.fillWidth: true
+                            onEdited: function (key, value) {
+                                root.update(key, value)
+                            }
+                            onLockRequested: {
+                                root.close()
+                                root.lockRequested()
+                            }
+                            onPreviewRequested: {
+                                root.close()
+                                root.lockPreviewRequested()
+                            }
+                        }
                         Repeater {
                             model: root.currentSection.fields
                             delegate: SettingRow {
@@ -336,21 +352,6 @@ PanelWindow {
                             visible: root.section === "shortcuts"
                             Layout.fillWidth: true
                             service: root.desktopServices.shortcuts
-                        }
-                        LockSettings {
-                            visible: root.section === "lock"
-                            Layout.fillWidth: true
-                            onEdited: function (key, value) {
-                                root.update(key, value)
-                            }
-                            onLockRequested: {
-                                root.close()
-                                root.lockRequested()
-                            }
-                            onPreviewRequested: {
-                                root.close()
-                                root.lockPreviewRequested()
-                            }
                         }
                         StorageSettings {
                             visible: root.section === "storage"

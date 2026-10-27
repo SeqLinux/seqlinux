@@ -12,6 +12,10 @@ HoverButton {
     property bool destructive: false
 
     implicitHeight: subtitle.length > 0 ? 58 : 48
+    opacity: enabled ? 1 : 0.45
+    mouseArea.enabled: enabled
+    border.width: activeFocus ? 1 : 0
+    border.color: Theme.accent
     color: mouseArea.pressed ? Theme.surfacePressed : root.active ? Theme.accentSoft : mouseArea.containsMouse
                                                                     ? Theme.surfaceHover : "transparent"
 
@@ -22,6 +26,7 @@ HoverButton {
         spacing: 12
 
         Rectangle {
+            visible: root.icon.length > 0
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             radius: 10

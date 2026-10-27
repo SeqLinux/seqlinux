@@ -13,6 +13,7 @@ Scope {
     property alias shortcuts: shortcutBackend
     property alias storage: diskBackend
     property alias users: userBackend
+    property alias idle: idleBackend
 
     DesktopFeatureService {
         id: aboutBackend
@@ -47,6 +48,10 @@ Scope {
         feature: "users"
     }
     DesktopFeatureService {
+        id: idleBackend
+        feature: "idle"
+    }
+    DesktopFeatureService {
         id: restoreBackend
         feature: "desktop"
     }
@@ -60,7 +65,8 @@ Scope {
             displays: displayBackend,
             shortcuts: shortcutBackend,
             storage: diskBackend,
-            users: userBackend
+            users: userBackend,
+            lock: idleBackend
         }
         return services[section] || null
     }

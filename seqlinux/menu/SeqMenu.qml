@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../config"
 import "../components"
+import "../services"
 
 PanelWindow {
     id: menu
@@ -15,6 +16,18 @@ PanelWindow {
     property bool confirming: false
     property string pendingAction: ""
     property string pendingTitle: ""
+    readonly property string confirmLabel: ({
+                                                logout: "Log out",
+                                                reboot: "Restart",
+                                                shutdown: "Shut down",
+                                                plasma: "Switch desktop"
+                                            })[pendingAction] || "Confirm"
+    readonly property string confirmIcon: ({
+                                               logout: "󰍃",
+                                               reboot: "󰜉",
+                                               shutdown: "󰐥",
+                                               plasma: "󰖯"
+                                           })[pendingAction] || "󰄬"
     property var targetScreen: null
     property bool previewMode: true
     // Keep session switching implemented, but hide this block from the current menu.
@@ -65,28 +78,30 @@ PanelWindow {
     }
 
     function requestConfirmation(action, title) {
+        sessionActions.error = ""
         pendingAction = action
         pendingTitle = title
         confirming = true
+        Qt.callLater(function () {
+            cancelButton.forceActiveFocus()
+        })
     }
 
     function execute(action) {
-        close()
-        if (action === "lock")
+        if (action === "lock") {
+            close()
             menu.lockRequested()
-        else if (action === "logout")
-            // This installation uses the Lua dispatcher, not legacy bare dispatcher names.
-            Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch('exit')"])
-        else if (action === "suspend")
-            Quickshell.execDetached(["systemctl", "suspend"])
-        else if (action === "reboot")
-            Quickshell.execDetached(["systemctl", "reboot"])
-        else if (action === "shutdown")
-            Quickshell.execDetached(["systemctl", "poweroff"])
+        } else if (["logout", "suspend", "reboot", "shutdown"].indexOf(action) >= 0)
+            sessionActions.run(action)
         else if (action === "plasma") {
             switchSession.running = false
             switchSession.running = true
         }
+    }
+
+    SessionActions {
+        id: sessionActions
+        onSucceeded: menu.close()
     }
 
     Timer {
@@ -100,7 +115,7 @@ PanelWindow {
         command: ["sudo", "-n", "/usr/local/bin/seq-set-session", "plasma"]
         onExited: function (exitCode) {
             if (exitCode === 0)
-                Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch('exit')"])
+                sessionActions.run("logout")
             else
                 Quickshell.execDetached(["notify-send", "SeqLinux", "Failed to select KDE Plasma"])
         }
@@ -129,6 +144,7 @@ PanelWindow {
 
     Rectangle {
         id: card
+        objectName: "session-confirmation-card"
         anchors {
             top: parent.top
             left: parent.left
@@ -136,7 +152,7 @@ PanelWindow {
             leftMargin: Preferences.barMargin
         }
         width: Math.max(300, Math.min(360, menu.width - 20))
-        height: Math.max(220, Math.min(menu.confirming ? 250 : menu.showDesktopSection ? 574 : 380,
+        height: Math.max(220, Math.min(menu.confirming ? 330 : menu.showDesktopSection ? 574 : 380,
                                        menu.height - anchors.topMargin - 10))
         clip: true
         radius: Theme.radiusLarge
@@ -323,7 +339,7 @@ PanelWindow {
                                                                                               Theme.accentSoft
                 Text {
                     anchors.centerIn: parent
-                    text: "󰐥"
+                    text: menu.confirmIcon
                     color: Theme.text
                     font.family: Theme.iconFont
                     font.pixelSize: 20
@@ -341,17 +357,52 @@ PanelWindow {
             Item {
                 Layout.fillHeight: true
             }
+            Text {
+                Layout.fillWidth: true
+                text: "Save your work first. Unsaved changes may be lost."
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                color: Theme.textMuted
+                font.family: Theme.uiFont
+                font.pixelSize: 11
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: sessionActions.error
+                wrapMode: Text.Wrap
+                color: Theme.critical
+                font.pixelSize: 11
+            }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
                 MenuAction {
+                    id: cancelButton
+                    objectName: "session-cancel"
                     Layout.fillWidth: true
+                    icon: "󰅖"
                     title: "Cancel"
+                    enabled: !sessionActions.busy
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: clicked()
+                    Keys.onSpacePressed: clicked()
+                    Keys.onEscapePressed: menu.close()
+                    KeyNavigation.tab: confirmButton
                     onClicked: menu.confirming = false
                 }
                 MenuAction {
+                    id: confirmButton
+                    objectName: "session-confirm"
                     Layout.fillWidth: true
-                    title: "Confirm"
+                    icon: menu.confirmIcon
+                    title: sessionActions.busy ? "Working…" : menu.confirmLabel
+                    enabled: !sessionActions.busy
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: clicked()
+                    Keys.onSpacePressed: clicked()
+                    Keys.onEscapePressed: menu.close()
+                    KeyNavigation.tab: cancelButton
                     destructive: menu.pendingAction === "reboot" || menu.pendingAction === "shutdown"
                     onClicked: menu.execute(menu.pendingAction)
                 }

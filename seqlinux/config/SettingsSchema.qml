@@ -186,7 +186,7 @@ QtObject {
         },
         {
             key: "lock",
-            title: "Lock screen",
+            title: "Lock & Sleep",
             icon: "󰌾",
             fields: [
                 {

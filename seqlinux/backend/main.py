@@ -6,6 +6,7 @@ sys.dont_write_bytecode = True
 import about
 import displays
 import illumination
+import idle
 import rendering
 import shortcuts
 import storage
@@ -14,7 +15,7 @@ import wallpapers
 
 MODULES = {"about": about, "wallpapers": wallpapers, "illumination": illumination,
            "displays": displays, "shortcuts": shortcuts, "storage": storage, "users": users,
-           "rendering": rendering}
+           "rendering": rendering, "idle": idle}
 
 
 def execute(feature, action, payload):
@@ -37,6 +38,8 @@ def execute(feature, action, payload):
         illumination.apply(payload)
     elif feature == "rendering" and action == "apply":
         rendering.apply(payload)
+    elif feature == "idle" and action == "apply":
+        idle.apply(payload)
     elif feature == "rendering" and action == "restart":
         if payload:
             raise ValueError("Restart does not accept arguments")
