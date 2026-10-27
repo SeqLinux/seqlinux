@@ -60,8 +60,24 @@ Set `SEQLINUX_REQUIRE_RELEASE_FIXTURE=1` when validating a release to make a
 missing snapshot an error instead. A skipped test is not release validation.
 
 Qt/QML tests and fresh-ISO installation/boot checks are separate from the Python
-suites; see the component documentation. No CI workflow or automatic release
-publication is enabled by this initial source import.
+suites; see the component documentation.
+
+## Continuous integration
+
+GitHub Actions runs source checks on pushes, pull requests, and manual requests:
+tracked-file audit, Python/shell/JSON syntax, backend/installer/package unit tests,
+and a redacted Gitleaks scan of the complete fetched Git history. Action and
+scanner versions are pinned by commit or image digest. The scanner runs locally
+inside a network-disabled, read-only container on a disposable GitHub runner.
+
+Workflow permissions are read-only; checkout credentials are not persisted.
+No signing keys, repository-server credentials, self-hosted runners, paid scanning
+service, package upload, or ISO publication are configured. The installer suite
+explicitly skips external signed-release/ISO fixtures absent from the clone.
+These source checks do not certify QML rendering, native builds, installation,
+hardware support, or release readiness. Review the skip messages in each run.
+
+Run the same syntax check locally with `python3 tools/check_source.py`.
 
 ## Packages and ISO builds
 

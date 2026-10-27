@@ -1,0 +1,68 @@
+name: Source checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Tests cannot publish packages, change the repository, or access release keys.
+permissions:
+  contents: read
+
+concurrency:
+  group: source-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: Syntax and source tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit tracked source files
+        run: python3 tools/audit_source.py
+      - name: Check Python, shell, and JSON syntax
+        run: python3 tools/check_source.py
+      - name: Test SeqShell backends and session isolation
+        run: python3 -m unittest discover -s tests -p '*Test.py' -v
+      - name: Test installer source logic
+        run: python3 -m unittest discover -s seq-installer/tests -p '*Test.py' -v
+      - name: Test package preparation and terminal defaults
+        run: python3 -m unittest discover -s distribution/packages/tests -p '*Test.py' -v
+      - name: Describe coverage boundaries
+        run: |
+          printf '%s\n' \
+            '## Source checks only' \
+            'Signed-release/ISO staging tests explicitly skip without their external release snapshot.' \
+            'No QML runtime, native Qt build, ISO boot, disk installation, or physical hardware validation runs here.' \
+            'A green run is not permission to publish a release.' >> "$GITHUB_STEP_SUMMARY"
+
+  secrets:
+    name: Scan Git history for secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out complete history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan locally with pinned Gitleaks CLI
+        # Official v8.30.1 image. No third-party scanning service or license key.
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges \
+            --env GIT_CONFIG_COUNT=1 \
+            --env GIT_CONFIG_KEY_0=safe.directory \
+            --env GIT_CONFIG_VALUE_0=/repo \
+            --volume "$GITHUB_WORKSPACE:/repo:ro" --workdir /repo \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --redact --no-banner --no-color --log-opts=--all .
