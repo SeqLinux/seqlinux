@@ -1,58 +1,59 @@
+// Presets cover common choices; custom input uses plain integer minutes.
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
-import "../config"
+import "../components"
 
-Rectangle {
+ColumnLayout {
     id: root
     required property string title
     property int minutes: 0
+    property bool customMode: false
+    readonly property var presets: [0, 1, 5, 10, 15, 30, 60]
+    readonly property bool valid: !custom.visible || custom.acceptableInput
     signal edited(int value)
-    implicitHeight: 70
-    radius: Theme.radiusMedium
-    color: Theme.surface
-    RowLayout {
-        anchors.fill: parent
-        anchors.margins: 12
-        Text {
-            Layout.fillWidth: true
-            text: root.title
-            color: Theme.text
-            font.family: Theme.uiFont
-            font.pixelSize: 13
-            wrapMode: Text.Wrap
-        }
-        SpinBox {
-            id: timer
-            objectName: "idle-minutes"
-            from: 0
-            to: 1440
-            value: root.minutes
-            editable: true
-            Layout.preferredWidth: 160
-            font.family: Theme.uiFont
-            font.pixelSize: 13
-            palette {
-                text: Theme.text
-                base: Theme.surfaceHover
-                button: Theme.surfaceHover
-                buttonText: Theme.accent
-            }
-            textFromValue: function (value) {
-                return value === 0 ? "Never" : value + " min"
-            }
-            valueFromText: function (text) {
-                return text.trim().toLowerCase() === "never" ? 0 : parseInt(text, 10)
-            }
-            validator: RegularExpressionValidator {
-                regularExpression: /(?:Never|\d{1,4}(?: min)?)/
-            }
-            background: Rectangle {
-                color: Theme.surfaceHover
-                radius: 8
-                border.color: timer.activeFocus ? Theme.accent : Theme.border
-            }
-            onValueModified: root.edited(value)
+    spacing: 6
+
+    function reset() {
+        customMode = false
+        custom.text = String(minutes)
+    }
+
+    SettingRow {
+        objectName: "idle-preset"
+        Layout.fillWidth: true
+        field: ({
+                    key: "idlePreset",
+                    title: root.title,
+                    kind: "choice",
+                    labels: ["Never", "1 min", "5 min", "10 min", "15 min", "30 min", "1 hour", "Custom…"],
+                    values: [0, 1, 5, 10, 15, 30, 60, -1]
+                })
+        valueOverride: root.customMode || root.presets.indexOf(root.minutes) < 0 ? -1 : root.minutes
+        backendOwned: true
+        onEdited: function (key, value) {
+            root.customMode = value === -1
+            if (value !== -1)
+                root.edited(value)
+            else
+                Qt.callLater(function () {
+                    custom.forceActiveFocus()
+                })
         }
     }
+    InputField {
+        id: custom
+        objectName: "idle-custom-minutes"
+        Layout.fillWidth: true
+        visible: root.customMode || root.presets.indexOf(root.minutes) < 0
+        text: String(root.minutes)
+        placeholderText: "Minutes (0–1440)"
+        inputMethodHints: Qt.ImhDigitsOnly
+        validator: IntValidator {
+            bottom: 0
+            top: 1440
+        }
+        onTextEdited: if (acceptableInput)
+                          root.edited(Number(text))
+    }
+    onMinutesChanged: custom.text = String(minutes)
 }

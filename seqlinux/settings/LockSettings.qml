@@ -17,19 +17,11 @@ ColumnLayout {
     }
     Text {
         Layout.fillWidth: true
-        text: "LOCK SCREEN APPEARANCE"
+        text: "Appearance"
         color: Theme.textMuted
         font.pixelSize: 11
         font.weight: Font.DemiBold
         Layout.topMargin: 12
-    }
-    Text {
-        Layout.fillWidth: true
-        text: "Seq Lock uses a real Wayland session lock and your system login authentication. No password bypass, timed unlock or unlock command is available. Changes apply the next time you lock."
-        wrapMode: Text.Wrap
-        color: Theme.textMuted
-        font.family: Theme.uiFont
-        font.pixelSize: 12
     }
     ActionButton {
         text: "Preview lock screen"

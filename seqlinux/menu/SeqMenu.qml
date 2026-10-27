@@ -18,7 +18,7 @@ PanelWindow {
     property string pendingTitle: ""
     readonly property string confirmLabel: ({
                                                 logout: "Log out",
-                                                reboot: "Restart",
+                                                reboot: "Reboot",
                                                 shutdown: "Shut down",
                                                 plasma: "Switch desktop"
                                             })[pendingAction] || "Confirm"
@@ -313,7 +313,7 @@ PanelWindow {
                     icon: "󰜉"
                     title: "Reboot"
                     destructive: true
-                    onClicked: menu.requestConfirmation("reboot", "Restart the computer?")
+                    onClicked: menu.requestConfirmation("reboot", "Reboot the computer?")
                 }
                 MenuAction {
                     Layout.fillWidth: true

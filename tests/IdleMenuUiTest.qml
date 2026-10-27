@@ -11,8 +11,9 @@ ShellRoot {
         id: backend
         property bool busy: false
         property int calls: 0
+        property var lastPayload: ({})
         property var data: ({available: true, lockMinutes: 5, displayMinutes: 10, suspendMinutes: 0, lockBeforeSleep: true})
-        function perform(action, payload) { calls++; return true }
+        function perform(action, payload) { calls++; lastPayload = payload; return true }
     }
     SessionActions { id: actions }
     SeqMenu { id: menu }
@@ -54,6 +55,37 @@ ShellRoot {
                 verify(!actions.busy)
                 compare(actions.error, "Unsupported session action")
             }
+            function test_timer_presets_and_custom_input() {
+                const row = findChild(editor, "idle-lock-timer")
+                const preset = findChild(row, "idle-preset")
+                const custom = findChild(row, "idle-custom-minutes")
+                const save = findChild(editor, "idle-apply")
+                verify(row !== null && preset !== null && custom !== null)
+                preset.edited("idlePreset", 15)
+                compare(editor.lockMinutes, 15)
+                verify(save.enabled)
+                preset.edited("idlePreset", -1)
+                custom.forceActiveFocus()
+                custom.selectAll()
+                keyClick("4")
+                keyClick("2")
+                compare(editor.lockMinutes, 42)
+                verify(custom.acceptableInput)
+                save.clicked()
+                compare(backend.calls, 1)
+                compare(backend.lastPayload.lockMinutes, 42)
+                custom.selectAll()
+                keyClick(Qt.Key_Backspace)
+                verify(!save.enabled)
+                editor.resetDraft()
+                compare(custom.text, "5")
+                verify(!row.customMode)
+                verify(!save.enabled)
+                preset.edited("idlePreset", 0)
+                compare(editor.lockMinutes, 0)
+                verify(save.enabled)
+                editor.resetDraft()
+            }
             function cleanupTestCase() {
                 console.log("PASS: idle settings and session confirmation UI")
                 Qt.quit()
@@ -68,6 +100,7 @@ ShellRoot {
                 test.test_confirmation_icons_and_cancel()
                 test.test_no_automatic_apply_or_password_bypass()
                 test.test_unsupported_action_is_not_launched()
+                test.test_timer_presets_and_custom_input()
                 test.cleanupTestCase()
             }
         }

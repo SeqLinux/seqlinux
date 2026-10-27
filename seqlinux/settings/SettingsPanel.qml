@@ -313,11 +313,6 @@ PanelWindow {
                             visible: root.section === "widgets"
                             Layout.fillWidth: true
                         }
-                        RenderingSettings {
-                            visible: root.section === "rendering"
-                            Layout.fillWidth: true
-                            service: root.desktopServices.rendering
-                        }
                         AboutSettings {
                             visible: root.section === "about"
                             Layout.fillWidth: true

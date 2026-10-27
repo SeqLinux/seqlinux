@@ -21,6 +21,9 @@ ColumnLayout {
         suspendMinutes = service.data.suspendMinutes || 0
         lockBeforeSleep = service.data.lockBeforeSleep !== false
         unlockedSleepAccepted = false
+        lockTimer.reset()
+        displayTimer.reset()
+        sleepTimer.reset()
         dirty = false
     }
     Connections {
@@ -33,22 +36,24 @@ ColumnLayout {
 
     Text {
         Layout.fillWidth: true
-        text: "INACTIVITY TIMERS"
+        text: "Timers"
         color: Theme.textMuted
         font.pixelSize: 11
         font.weight: Font.DemiBold
     }
     Text {
         Layout.fillWidth: true
-        text: "Minutes since your last input. Set a timer to 0 (Never) to disable that action. Timers are independent; manual Lock always remains available."
+        text: "After inactivity. Never disables a timer."
         wrapMode: Text.Wrap
         color: Theme.textMuted
         font.family: Theme.uiFont
         font.pixelSize: 12
     }
     IdleTimerRow {
+        id: lockTimer
+        objectName: "idle-lock-timer"
         Layout.fillWidth: true
-        title: "Automatically lock"
+        title: "Lock after"
         minutes: root.lockMinutes
         enabled: root.available
         onEdited: function (value) {
@@ -57,8 +62,9 @@ ColumnLayout {
         }
     }
     IdleTimerRow {
+        id: displayTimer
         Layout.fillWidth: true
-        title: "Turn off displays"
+        title: "Screen off after"
         minutes: root.displayMinutes
         enabled: root.available
         onEdited: function (value) {
@@ -67,8 +73,9 @@ ColumnLayout {
         }
     }
     IdleTimerRow {
+        id: sleepTimer
         Layout.fillWidth: true
-        title: "Automatically suspend"
+        title: "Sleep after"
         minutes: root.suspendMinutes
         enabled: root.available
         onEdited: function (value) {
@@ -82,8 +89,7 @@ ColumnLayout {
         field: ({
                     key: "idleLockBeforeSleep",
                     kind: "bool",
-                    title: "Lock before sleep",
-                    description: "Recommended: require your password after waking."
+                    title: "Lock before sleep"
                 })
         valueOverride: root.lockBeforeSleep
         backendOwned: true
@@ -99,8 +105,7 @@ ColumnLayout {
         field: ({
                     key: "idleRiskAccepted",
                     kind: "bool",
-                    title: "I understand: waking may expose my desktop",
-                    description: "This never unlocks an already locked session."
+                    title: "I understand: waking may leave my desktop unlocked"
                 })
         valueOverride: root.unlockedSleepAccepted
         backendOwned: true
@@ -110,8 +115,8 @@ ColumnLayout {
     }
     Text {
         Layout.fillWidth: true
-        visible: root.lockMinutes === 0 || !root.lockBeforeSleep
-        text: "Warning: disabled automatic locking leaves your apps and files accessible when you step away."
+        visible: root.lockMinutes === 0 && root.lockBeforeSleep
+        text: "Automatic locking is off."
         wrapMode: Text.Wrap
         color: Theme.warning
         font.pixelSize: 12
@@ -126,8 +131,9 @@ ColumnLayout {
     RowLayout {
         ActionButton {
             objectName: "idle-apply"
-            text: root.service.busy ? "Applying…" : "Apply timers"
-            enabled: root.available && root.dirty && (root.lockBeforeSleep || root.unlockedSleepAccepted)
+            text: root.service.busy ? "Saving…" : "Save"
+            enabled: root.available && root.dirty && lockTimer.valid && displayTimer.valid
+                     && sleepTimer.valid && (root.lockBeforeSleep || root.unlockedSleepAccepted)
             onClicked: root.service.perform("apply", {
                                                 lockMinutes: root.lockMinutes,
                                                 displayMinutes: root.displayMinutes,
@@ -136,16 +142,9 @@ ColumnLayout {
                                             })
         }
         ActionButton {
-            text: "Undo edits"
+            text: "Undo"
             enabled: !root.service.busy && root.dirty
             onClicked: root.resetDraft()
         }
-    }
-    Text {
-        Layout.fillWidth: true
-        text: "Apply saves a backup and restarts only Hypridle on this display. Existing custom Hypridle configurations are preserved. Closing Settings without Apply keeps your current timers."
-        wrapMode: Text.Wrap
-        color: Theme.textMuted
-        font.pixelSize: 11
     }
 }

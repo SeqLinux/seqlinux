@@ -128,12 +128,6 @@ QtObject {
     ]
     readonly property var sections: [
         {
-            key: "rendering",
-            title: "Rendering",
-            icon: "󰢮",
-            fields: []
-        },
-        {
             key: "about",
             title: "About",
             icon: "󰋼",
