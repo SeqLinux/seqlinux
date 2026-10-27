@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+set -euo pipefail
+# Both entry points share one implementation; never evaluate selector output.
+destination="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+mkdir -p -- "$destination"
+output="$destination/$(date '+%Y-%m-%d_%H-%M-%S').png"
+if [[ "${0##*/}" == seq-screenshot-area ]]; then
+    geometry="$(slurp)" || exit 0
+    [[ -n "$geometry" ]] || exit 0
+    grim -g "$geometry" "$output"
+else
+    grim "$output"
+fi
+wl-copy < "$output"
+exec swappy -f "$output"

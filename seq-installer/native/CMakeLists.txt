@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.24)
+project(SeqInstaller VERSION 0.8.2 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
+qt_add_executable(seq-installer main.cpp EngineBridge.cpp EngineBridge.h NetworkBridge.cpp NetworkBridge.h
+    DiagnosticsBridge.cpp DiagnosticsBridge.h)
+target_compile_definitions(seq-installer PRIVATE SEQ_INSTALLER_VERSION="${PROJECT_VERSION}")
+target_link_libraries(seq-installer PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+target_compile_options(seq-installer PRIVATE -Wall -Wextra -Wpedantic)
+install(TARGETS seq-installer RUNTIME DESTINATION bin)

@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Session-scoped shell control. Do not enable the service in every desktop session.
+script_dir="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+check_session() {
+    python3 "$script_dir/seqshell-session-guard" "$@"
+}
+
+stop_legacy_panel() {
+    systemctl --user stop seqshell-fallback.service waybar.service
+    # Stop only this user's exact Waybar process, keeping its package/config intact.
+    local pid
+    while read -r pid; do
+        [[ "$pid" =~ ^[0-9]+$ ]] && kill -TERM "$pid" 2>/dev/null || true
+    done < <(pgrep -u "$(id -u)" -x waybar || true)
+}
+
+start_fallback() {
+    check_session || return 1
+    pgrep -u "$(id -u)" -x waybar >/dev/null && return 0
+    printf '%s\n' 'SeqShell fallback: starting Waybar.' >&2
+    local fallback="$script_dir/../share/seqlinux/fallback-waybar"
+    if [[ -f "$fallback/config.jsonc" && -f "$fallback/style.css" ]]; then
+        exec /usr/bin/waybar --config "$fallback/config.jsonc" --style "$fallback/style.css"
+    fi
+    exec /usr/bin/waybar
+}
+
+wait_until_ready() {
+    check_session || return 1
+    # Also used after automatic restarts: clear the fallback only once IPC works.
+    local deadline=$((SECONDS + 30))
+    while (( SECONDS < deadline )); do
+        if timeout 1s qs -c seqlinux ipc call devices status >/dev/null 2>&1; then
+            check_session || return 1
+            stop_legacy_panel
+            return 0
+        fi
+        sleep 0.2
+    done
+    printf '%s\n' 'SeqShell did not become ready. Inspect the user service journal.' >&2
+    return 1
+}
+
+start_shell() {
+    check_session --wait || return 1
+    local variable
+    local -a session_variables=()
+    for variable in WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR XDG_CONFIG_HOME; do
+        if [[ -v "$variable" ]]; then
+            session_variables+=("$variable")
+        fi
+    done
+    systemctl --user import-environment "${session_variables[@]}"
+    # Failed units are retained by the manager; inactive units may be unloaded.
+    local unit
+    for unit in seqshell.service seqshell-fallback.service; do
+        if [[ "$(systemctl --user show "$unit" --property=LoadState --value)" != loaded ]]; then
+            printf 'Required user service is not available: %s\n' "$unit" >&2
+            return 1
+        fi
+        if systemctl --user is-failed --quiet "$unit"; then
+            systemctl --user reset-failed "$unit"
+        fi
+    done
+    # ExecStartPost handles readiness after initial startup and every restart.
+    if ! systemctl --user start seqshell.service; then
+        printf '%s\n' 'SeqShell startup failed; restoring Waybar.' >&2
+        systemctl --user start seqshell-fallback.service
+        return 1
+    fi
+}
+
+run_shell() {
+    check_session || return 1
+    # Some fatal Wayland disconnects make Quickshell exit with status zero.
+    # A managed desktop shell must stay alive until systemd stops its cgroup.
+    # Treat an unrequested clean exit as failure so OnFailure can recover it.
+    if python3 "$script_dir/seq-render" run -- /usr/bin/qs --no-duplicate -c seqlinux; then
+        printf '%s\n' 'SeqShell exited unexpectedly; starting recovery.' >&2
+        return 1
+    else
+        return "$?"
+    fi
+}
+
+case "${1:-start}" in
+    start) start_shell ;;
+    check) check_session ;;
+    run) run_shell ;;
+    fallback) start_fallback ;;
+    ready) wait_until_ready ;;
+    legacy)
+        check_session || exit 1
+        systemctl --user stop seqshell.service
+        systemctl --user start seqshell-fallback.service
+        ;;
+    status) systemctl --user status seqshell.service seqshell-fallback.service --no-pager ;;
+    *) printf '%s\n' 'Usage: seqshell-session {start|legacy|status|check|run|fallback|ready}' >&2; exit 2 ;;
+esac

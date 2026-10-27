@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Bundle supported NVIDIA modules, but load them only for matching PCI hardware.
+build() {
+    add_module nvidia_drm
+    add_module nvidia_uvm
+    add_file /etc/udev/rules.d/61-seq-nvidia.rules
+}
+help() { echo 'Include NVIDIA modules for the installer PCI-triggered KMS path.'; }

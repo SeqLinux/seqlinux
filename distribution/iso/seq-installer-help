@@ -1,0 +1,20 @@
+#!/usr/bin/bash
+printf '%s\n' \
+    'SeqLinux Installer recovery' \
+    '  Win+Q        Open a terminal' \
+    '  Win+I        Open the installer' \
+    '  Win+D        Open diagnostics' \
+    '  Win+N        Configure Ethernet / Wi-Fi (NetworkManager)' \
+    '  Ctrl+Alt+F2  Recovery console, automatic login (no password)' \
+    '  Ctrl+Alt+F1  Return to the graphical installer' \
+    '' \
+    'Commands:' \
+    '  seq-installer              Open the wizard from a graphical terminal' \
+    '  seq-installer-recover      Reopen the wizard from the recovery console' \
+    '  seq-installer-diagnostics  Show startup errors' \
+    '  seq-installer-logs         Read installation errors (no sudo/password)' \
+    '  systemctl poweroff         Shut down the computer' \
+    '' \
+    'UI logs: ~/.local/state/seq-installer/' \
+    'Use Diagnostics in the installer or seq-installer-logs to read the protected job logs.' \
+    'Save/copy your report before shutting down; live logs are temporary.'

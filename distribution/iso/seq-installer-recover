@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+# Dispatch from TTY2 through the compositor so the UI belongs to the active GUI session.
+set -euo pipefail
+for socket in "${XDG_RUNTIME_DIR:?}"/hypr/*/.socket.sock; do
+    [[ -S "$socket" ]] || continue
+    instance=${socket%/.socket.sock}
+    export HYPRLAND_INSTANCE_SIGNATURE=${instance##*/}
+    exec /usr/bin/hyprctl eval 'hl.exec_cmd("/usr/bin/seq-installer")'
+done
+printf '%s\n' 'No Hyprland instance. Switch to Ctrl+Alt+F1 and run seq-installer-session.' >&2
+exit 1

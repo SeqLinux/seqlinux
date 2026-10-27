@@ -1,0 +1,13 @@
+// ISO-only authorization for one fixed worker, not a general root interpreter.
+polkit.addRule(function(action, subject) {
+    var allowed = (action.id === "org.seqlinux.installer.install" &&
+                   action.lookup("program") === "/usr/libexec/seq-installer-worker") ||
+                  (action.id === "org.seqlinux.installer.inspect" &&
+                   action.lookup("program") === "/usr/libexec/seq-installer-inspect") ||
+                  (action.id === "org.seqlinux.installer.logs" &&
+                   action.lookup("program") === "/usr/libexec/seq-installer-log-reader");
+    if (allowed &&
+        subject.user === "seq-installer" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

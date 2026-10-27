@@ -1,0 +1,3 @@
+#!/usr/bin/bash
+# Keep the familiar command name; its documented backend is maintained Fastfetch.
+exec /usr/bin/fastfetch "$@"

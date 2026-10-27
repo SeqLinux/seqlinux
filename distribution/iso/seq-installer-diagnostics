@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+# Print only display/session diagnostics; never dump process environments or credentials.
+set -uo pipefail
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/seq-installer"
+printf '\nVirtualization: '
+systemd-detect-virt || true
+printf 'Session: %s; Wayland display: %s\n' "${XDG_SESSION_TYPE:-console}" "${WAYLAND_DISPLAY:-not set}"
+if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    hyprctl configerrors
+    hyprctl monitors
+fi
+for name in compositor.log ui.previous.log ui.log; do
+    if [[ -r "$log_dir/$name" ]]; then
+        printf '\n--- %s ---\n' "$name"
+        tail -n 70 "$log_dir/$name"
+    fi
+done
+printf '\n--- Installation job diagnostics ---\n'
+/usr/bin/seq-installer-logs || printf '%s\n' 'Job log access failed. Run seq-installer-logs in the active live session.'

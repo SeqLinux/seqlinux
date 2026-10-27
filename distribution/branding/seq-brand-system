@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# A fixed root-owned module restores identity after upstream filesystem/kernel updates.
+set -euo pipefail
+[[ $# == 0 ]] || exit 2
+exec /usr/bin/python3 -I /usr/lib/seqlinux/branding.py

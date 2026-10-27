@@ -1,0 +1,14 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = linux
+Target = linux-lts
+Target = systemd
+Target = grub
+
+[Action]
+Description = Restoring SeqLinux system identity and boot entry names...
+When = PostTransaction
+Exec = /usr/libexec/seq-brand-system

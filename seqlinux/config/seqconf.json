@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "project": "SeqLinux",
+  "desktop": "Seq Desktop",
+  "shell": "SeqShell",
+  "shellVersion": "0.2.1-dev",
+  "channel": "development",
+  "compositor": "Hyprland",
+  "runtime": "Quickshell",
+  "runtimeWebsite": "https://quickshell.org",
+  "description": "The configurable desktop shell for Seq Desktop",
+  "minimumQuickshell": "0.3.2"
+}

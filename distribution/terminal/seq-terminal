@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+set -euo pipefail
+data=/usr/share/seqlinux/terminal
+[[ -f "$data/interactive.bash" ]] || data="${XDG_DATA_HOME:-$HOME/.local/share}/seqlinux/terminal"
+# Allow a workspace preview without installing or changing the current terminal.
+[[ -f "$data/interactive.bash" ]] || data="$(dirname -- "$(readlink -f -- "$0")")"
+config="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/kitty.conf"
+options=(--config "$data/kitty.conf")
+[[ ! -f "$config" ]] || options+=(--config "$config")
+# Set the shell option, not only the first window's command: new tabs and splits
+# must load the same profile too. Quote the rc path for Kitty's command parser.
+escaped=${data//\\/\\\\}
+escaped=${escaped//\"/\\\"}
+options+=(--override "shell=/usr/bin/bash --rcfile \"$escaped/interactive.bash\" -i")
+exec /usr/bin/kitty "${options[@]}" "$@"

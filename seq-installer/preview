@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# This launcher intentionally has no installation or privileged execution mode.
+if [[ "$EUID" -eq 0 || "$#" -ne 0 ]]; then
+    printf '%s\n' 'Run this preview as a normal user, without arguments or sudo.' >&2
+    exit 1
+fi
+installer_dir="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+export QT_QUICK_CONTROLS_STYLE=Basic
+exec /usr/lib/qt6/bin/qml "$installer_dir/Main.qml"

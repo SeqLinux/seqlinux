@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Choose a client renderer without changing the compositor or system environment.
+
+Only vmwgfx needs the automatic compatibility probe. Probe real Wayland buffers,
+not merely the hypervisor name. Cache results only for this compositor session
+and invalidate them when graphics binaries, preferences or kernel change.
+"""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+MODES = ("auto", "gpu", "software")
+MANAGED_ENV = ("QT_QUICK_BACKEND", "LIBGL_ALWAYS_SOFTWARE")
+PROBE = Path(__file__).resolve().parent.parent / "share/seqlinux/render-probe/shell.qml"
+GRAPHICS_ERRORS = ("invalid arguments for wl_surface", "Wayland connection experienced a fatal error",
+                   "Failed to create OpenGL context", "Failed to create RHI", "Failed to initialize EGL")
+
+
+def config_path():
+    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "seqlinux/rendering.json"
+
+
+def read_mode():
+    path = config_path()
+    if not path.exists():
+        return "auto"
+    data = json.loads(path.read_text())
+    if not isinstance(data, dict) or set(data) != {"mode"} or data["mode"] not in MODES:
+        raise ValueError("Invalid rendering.json; expected mode auto, gpu or software")
+    return data["mode"]
+
+
+def atomic_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".seq-render-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w") as stream:
+            json.dump(data, stream, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def drivers(sysfs=Path("/sys/class/drm")):
+    return sorted({(card / "device/driver").resolve().name for card in sysfs.glob("card*")
+                   if re.fullmatch(r"card[0-9]+", card.name) and (card / "device/driver").exists()})
+
+
+def hardware():
+    try:
+        result = subprocess.run(["/usr/bin/systemd-detect-virt", "--vm"], capture_output=True,
+                                text=True, timeout=2)
+        virtualization = result.stdout.strip() or "unknown"
+    except (OSError, subprocess.TimeoutExpired):
+        virtualization = "unknown"
+    return {"virtualization": virtualization, "drivers": drivers()}
+
+
+def runtime_path():
+    directory = Path(os.environ.get("XDG_RUNTIME_DIR", ""))
+    if not directory.is_absolute() or not directory.is_dir() or directory.stat().st_uid != os.getuid():
+        raise ValueError("An owned XDG_RUNTIME_DIR is required for renderer selection")
+    return directory / "seq-render-state.json"
+
+
+def environment(mode, source=None):
+    result = dict(os.environ if source is None else source)
+    if mode == "software":
+        result.update(QT_QUICK_BACKEND="software", LIBGL_ALWAYS_SOFTWARE="1")
+    elif mode == "gpu":
+        for key in MANAGED_ENV:
+            result.pop(key, None)
+    else:
+        raise ValueError("Renderer must be gpu or software")
+    return result
+
+
+def probe(mode):
+    if not PROBE.is_file():
+        raise RuntimeError("The SeqLinux rendering probe is missing")
+    try:
+        reply = subprocess.run(["/usr/bin/qs", "--no-duplicate", "-p", str(PROBE)],
+                               env=environment(mode), capture_output=True, text=True, timeout=8)
+    except subprocess.TimeoutExpired:
+        return False, "Graphics probe timed out", True
+    message = (reply.stdout + reply.stderr)[-12000:]
+    return reply.returncode == 0, message, any(error in message for error in GRAPHICS_ERRORS)
+
+
+def choose(mode, info, run_probe=probe):
+    if mode not in MODES:
+        raise ValueError("Unsupported rendering mode")
+    if mode != "auto":
+        return mode, "Selected explicitly; restart applications to apply"
+    if "vmwgfx" not in info["drivers"]:
+        return "gpu", "Default renderer; no vmwgfx compatibility probe required"
+    good, message, graphics_failure = run_probe("gpu")
+    if good:
+        return "gpu", "vmwgfx GPU probe passed"
+    if not graphics_failure:
+        raise RuntimeError("Rendering probe failed outside the recognised graphics path: " + message[-1500:])
+    good, software_message, _ = run_probe("software")
+    if not good:
+        raise RuntimeError("GPU and software probes failed; no working renderer verified: "
+                           + software_message[-1500:])
+    print("Seq rendering: GPU probe failed; verified software client rendering selected.\n"
+          + message[-1500:], file=sys.stderr)
+    return "software", "vmwgfx GPU buffer probe failed; software buffer probe passed"
+
+
+def fingerprint(mode, info):
+    binaries = {}
+    for name in ("/usr/bin/qs", "/usr/bin/Hyprland", str(PROBE), str(Path(__file__).resolve())):
+        try:
+            entry = Path(name).stat()
+            binaries[name] = [entry.st_size, entry.st_mtime_ns]
+        except OSError:
+            binaries[name] = None
+    data = [mode, info, os.uname().release, binaries,
+            os.environ.get("WAYLAND_DISPLAY"), os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")]
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def read_state():
+    try:
+        path = runtime_path()
+        if path.is_symlink() or path.stat().st_uid != os.getuid():
+            return {}
+        data = json.loads(path.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def select():
+    mode, info = read_mode(), hardware()
+    path = runtime_path()
+    key = fingerprint(mode, info)
+    # A private lock prevents concurrent launchers creating competing probe windows.
+    fd = os.open(path.with_suffix(".lock"), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        current = read_state()
+        if current.get("fingerprint") == key and current.get("effective") in ("gpu", "software"):
+            return current
+        effective, reason = choose(mode, info)
+        current = {"requested": mode, "effective": effective, "reason": reason,
+                   "fingerprint": key, **info}
+        atomic_json(path, current)
+        print("Seq rendering: " + effective + " — " + reason, file=sys.stderr)
+        return current
+
+
+def status():
+    info, mode = hardware(), read_mode()
+    current = read_state()
+    # Saved preference may differ from the running shell until it is restarted.
+    return {"requested": mode, "effective": current.get("effective", "not selected"),
+            "reason": current.get("reason", "Applies when a SeqLinux application starts"), **info}
+
+
+def main(arguments):
+    if os.geteuid() == 0:
+        raise ValueError("Seq rendering is an unprivileged desktop helper")
+    if arguments == ["status"]:
+        print(json.dumps(status()))
+    elif len(arguments) == 2 and arguments[0] == "set" and arguments[1] in MODES:
+        atomic_json(config_path(), {"mode": arguments[1]})
+        print(json.dumps(status()))
+    elif len(arguments) >= 3 and arguments[:2] == ["run", "--"]:
+        current = select()
+        os.execvpe(arguments[2], arguments[2:], environment(current["effective"]))
+    elif len(arguments) >= 3 and arguments[:2] == ["run-software", "--"]:
+        # Recovery bypasses a bad saved preference without altering that preference.
+        os.execvpe(arguments[2], arguments[2:], environment("software"))
+    else:
+        raise ValueError("Usage: seq-render {status|set MODE|run -- program [args...]|run-software -- program [args...]}")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except Exception as error:
+        print("Seq rendering: " + str(error), file=sys.stderr)
+        sys.exit(1)

@@ -1,0 +1,6 @@
+show=drun
+width=520
+height=420
+allow_images=true
+prompt=Applications
+normal_window=false

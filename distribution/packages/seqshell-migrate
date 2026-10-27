@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Explicit per-user migration. Never run from a pacman hook or while a shell is live."""
+import argparse
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+HELPERS = ("seqshell-session", "seqshell-session-guard", "seq-render", "seq-lock")
+
+
+def plan(home, config, system=Path("/")):
+    if (config / "quickshell/shell.qml").exists():
+        raise ValueError("A top-level quickshell/shell.qml hides named configurations; review it manually first")
+    for relative in ("usr/share/quickshell/seqlinux/shell.qml", "usr/share/quickshell/seq-lock/shell.qml",
+                     "usr/lib/systemd/user/seqshell.service", *("usr/bin/" + name for name in HELPERS)):
+        if not (system / relative).is_file():
+            raise ValueError("Install the seqshell package first: /" + relative)
+    rows = [(config / "quickshell" / name, None) for name in ("seqlinux", "seq-lock")]
+    rows += [(config / "systemd/user" / name, None) for name in ("seqshell.service", "seqshell-fallback.service")]
+    rows += [(home / ".local/bin" / name, Path("/usr/bin") / name) for name in HELPERS]
+    for path, _ in rows:
+        if not path.parent.resolve().is_relative_to(home.resolve()):
+            raise ValueError("Migration requires config and helper parents inside your home")
+        if path.exists() or path.is_symlink():
+            if path.lstat().st_uid != os.getuid():
+                raise ValueError("Refusing to move a file owned by another user: " + str(path))
+    return rows
+
+
+def migrate(home, config, apply=False, system=Path("/")):
+    rows = plan(home, config, system)
+    if not apply:
+        return [(str(path), str(link) if link else "use packaged default") for path, link in rows]
+    # Includes standalone and preview instances: moving any live QML tree is unsafe.
+    result = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "qs|quickshell"], capture_output=True)
+    if result.returncode != 1:
+        raise ValueError("Close all Quickshell instances (including the independent locker) before migration")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    backup = home / ".local/state/seqlinux/backups" / ("packaging-" + stamp)
+    if not backup.parent.resolve().is_relative_to(home.resolve()):
+        raise ValueError("Backup parent escapes the user home")
+    backup.mkdir(parents=True, mode=0o700)
+    os.chmod(backup, 0o700)
+    moved = []
+    created = []
+    try:
+        for path, link in rows:
+            if link and path.is_symlink() and path.readlink() == link:
+                continue
+            if path.exists() or path.is_symlink():
+                saved = backup / path.relative_to(home)
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(path), saved)
+                moved.append((path, saved))
+            if link:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.symlink_to(link)
+                created.append(path)
+    except Exception:
+        for path in reversed(created):
+            path.unlink()
+        for path, saved in reversed(moved):
+            shutil.move(str(saved), path)
+        raise
+    # No service is started or restarted here, and no personal shell settings move.
+    return str(backup)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true", help="Move legacy code to a private backup; default only prints the plan")
+    args = parser.parse_args()
+    if os.geteuid() == 0:
+        parser.error("Run as your desktop user, not root")
+    try:
+        home = Path.home()
+        config = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
+        print(migrate(home, config, args.apply))
+        if args.apply:
+            subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
+            print("Backup retained above. Start SeqShell only from a Seq Desktop session.")
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        parser.exit(1, str(error) + "\n")

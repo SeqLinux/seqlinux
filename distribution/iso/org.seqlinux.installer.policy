@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="org.seqlinux.installer.logs">
+    <description>Read the fixed SeqLinux installation logs</description>
+    <message>Authorize read-only SeqLinux installer diagnostics</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/seq-installer-log-reader</annotate>
+  </action>
+  <action id="org.seqlinux.installer.inspect">
+    <description>Inspect disks for the SeqLinux installer</description>
+    <message>Authorize read-only SeqLinux disk inspection</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/seq-installer-inspect</annotate>
+  </action>
+  <action id="org.seqlinux.installer.install">
+    <description>Install SeqLinux using the explicitly confirmed storage plan</description>
+    <message>Authorize the SeqLinux installer</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/seq-installer-worker</annotate>
+  </action>
+</policyconfig>

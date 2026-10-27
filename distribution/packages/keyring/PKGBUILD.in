@@ -1,0 +1,16 @@
+# prepare_keyring.py fills in a verified public key and its full fingerprint.
+pkgname=seqlinux-keyring
+pkgver=20261025
+pkgrel=1
+pkgdesc='SeqLinux release public keyring'
+arch=('any')
+license=('custom:SeqLinux')
+depends=('pacman' 'gnupg')
+install=seqlinux-keyring.install
+source=('seqlinux.gpg' 'seqlinux-trusted' 'seqlinux-revoked')
+sha256sums=(@CHECKSUMS@)
+package() {
+    install -Dm644 "$srcdir/seqlinux.gpg" "$pkgdir/usr/share/pacman/keyrings/seqlinux.gpg"
+    install -Dm644 "$srcdir/seqlinux-trusted" "$pkgdir/usr/share/pacman/keyrings/seqlinux-trusted"
+    install -Dm644 "$srcdir/seqlinux-revoked" "$pkgdir/usr/share/pacman/keyrings/seqlinux-revoked"
+}

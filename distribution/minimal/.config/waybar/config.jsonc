@@ -1,0 +1,10 @@
+{
+  "layer": "top", "position": "top", "height": 34, "spacing": 12,
+  "modules-left": ["hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": ["tray", "network", "pulseaudio"],
+  "clock": {"format": "{:%H:%M · %a %d %b}"},
+  "network": {"format-ethernet": "Ethernet", "format-wifi": "{essid}", "format-disconnected": "Offline"},
+  "pulseaudio": {"format": "Volume {volume}%", "format-muted": "Muted"},
+  "tray": {"spacing": 10}
+}

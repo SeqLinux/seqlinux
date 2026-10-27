@@ -1,0 +1,14 @@
+{
+    "layer": "top", "position": "top", "height": 34, "spacing": 12,
+    "modules-left": ["custom/recovery", "hyprland/workspaces"],
+    "modules-center": ["clock"],
+    "modules-right": ["network", "pulseaudio"],
+    "custom/recovery": {
+        "format": "SeqShell recovery",
+        "tooltip-format": "SeqShell could not start. Click for a software-rendered terminal, or use Win + Shift + Q.",
+        "on-click": "~/.local/bin/seq-render run-software -- kitty"
+    },
+    "clock": {"format": "{:%H:%M · %a %d %b}"},
+    "network": {"format-ethernet": "Ethernet", "format-wifi": "{essid}", "format-disconnected": "Offline"},
+    "pulseaudio": {"format": "Volume {volume}%", "format-muted": "Muted"}
+}

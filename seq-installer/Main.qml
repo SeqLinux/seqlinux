@@ -1,0 +1,377 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Window
+import "theme"
+import "models"
+import "services"
+import "components"
+import "pages"
+
+ApplicationWindow {
+    id: window
+    objectName: "seq-installer-preview"
+    property alias controller: flow
+    property alias previewBackend: simulation
+    property alias credentialSource: accountPage
+    property var installationBackend: null
+    property var networkBackend: null
+    property var diagnosticsBackend: null
+    property bool animationsEnabled: true
+    width: Math.min(1100, Screen.width - 60)
+    height: Math.min(740, Screen.height - 90)
+    minimumWidth: 880
+    minimumHeight: 620
+    visible: true
+    flags: Qt.Dialog | Qt.WindowTitleHint | Qt.WindowSystemMenuHint | Qt.WindowCloseButtonHint
+    title: "SeqLinux Installer — Preview"
+    color: InstallerTheme.background
+    onClosing: function (close) {
+        if (!flow.isPreview && flow.backend.running)
+            close.accepted = false
+    }
+    font.family: InstallerTheme.font
+    palette.text: InstallerTheme.text
+    palette.window: InstallerTheme.background
+    palette.base: InstallerTheme.surface
+    palette.highlight: InstallerTheme.primary
+    palette.buttonText: InstallerTheme.text
+
+    PreviewBackend {
+        id: simulation
+    }
+    InstallerState {
+        id: flow
+        backend: window.installationBackend || simulation
+    }
+    Shortcut {
+        sequence: "Alt+Right"
+        enabled: flow.step < 9 && !networkDialog.opened && !diagnosticsDialog.opened
+                 && !(flow.step === 8 && window.networkBackend && window.networkBackend.state.busy)
+        onActivated: flow.next()
+    }
+    Shortcut {
+        sequence: "Alt+Left"
+        enabled: flow.step > 0 && flow.step < 9 && !networkDialog.opened && !diagnosticsDialog.opened
+        onActivated: flow.back()
+    }
+    NetworkDialog {
+        id: networkDialog
+        backend: window.networkBackend
+        controller: flow
+    }
+    DiagnosticsDialog {
+        id: diagnosticsDialog
+        backend: window.diagnosticsBackend
+    }
+    Connections {
+        target: window.installationBackend
+        ignoreUnknownSignals: true
+        function onFailedChanged() {
+            if (window.installationBackend.failed && window.diagnosticsBackend)
+                diagnosticsDialog.open()
+        }
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+        Rectangle {
+            Layout.preferredWidth: 205
+            Layout.fillHeight: true
+            color: InstallerTheme.sidebar
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 17
+                spacing: window.height < 680 ? 4 : 7
+                Text {
+                    Layout.topMargin: 12
+                    Layout.leftMargin: 10
+                    text: "Seq<span style='color:#9390ff'>Linux</span>"
+                    textFormat: Text.RichText
+                    color: InstallerTheme.text
+                    font.family: InstallerTheme.font
+                    font.pixelSize: 28
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    Layout.leftMargin: 10
+                    text: "Simple. Powerful. Yours."
+                    color: InstallerTheme.subtle
+                    font.pixelSize: 10
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 15
+                    Layout.bottomMargin: 12
+                    implicitHeight: 1
+                    color: InstallerTheme.border
+                }
+                Repeater {
+                    model: flow.steps
+                    AbstractButton {
+                        id: navigation
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        implicitHeight: window.height < 680 ? 29 : 35
+                        enabled: flow.step < 9 && index < flow.step
+                        hoverEnabled: true
+                        Accessible.name: modelData.title
+                        onClicked: flow.visit(index)
+                        background: Rectangle {
+                            radius: 6
+                            color: navigation.index === flow.step ? InstallerTheme.selected :
+                                                                    navigation.hovered
+                                                                    ? InstallerTheme.surface : "transparent"
+                        }
+                        contentItem: RowLayout {
+                            spacing: 10
+                            Rectangle {
+                                Layout.leftMargin: 10
+                                implicitWidth: 19
+                                implicitHeight: 19
+                                radius: 10
+                                color: navigation.index === flow.step ? InstallerTheme.primary : "transparent"
+                                border.color: navigation.index < flow.step ? "#58637f" : navigation.index
+                                                                             === flow.step
+                                                                             ? InstallerTheme.accent :
+                                                                               InstallerTheme.border
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: navigation.index < flow.step ? "✓" : navigation.index + 1
+                                    color: navigation.index <= flow.step ? InstallerTheme.text :
+                                                                           InstallerTheme.subtle
+                                    font.pixelSize: 9
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: navigation.modelData.title
+                                color: navigation.index === flow.step ? InstallerTheme.text :
+                                                                        navigation.index < flow.step
+                                                                        ? InstallerTheme.muted :
+                                                                          InstallerTheme.subtle
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+                }
+                Item {
+                    Layout.fillHeight: true
+                }
+                Text {
+                    Layout.leftMargin: 10
+                    text: "SEQ INSTALLER"
+                    color: InstallerTheme.subtle
+                    font.pixelSize: 9
+                    font.letterSpacing: 1.5
+                }
+                Text {
+                    Layout.leftMargin: 10
+                    Layout.bottomMargin: 8
+                    text: flow.isPreview ? "Design preview" : "Installer · " + Qt.application.version
+                    color: InstallerTheme.muted
+                    font.pixelSize: 10
+                }
+            }
+        }
+        Rectangle {
+            Layout.fillHeight: true
+            implicitWidth: 1
+            color: InstallerTheme.border
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.margins: 29
+            spacing: 18
+            RowLayout {
+                Layout.fillWidth: true
+                Text {
+                    Layout.fillWidth: true
+                    text: flow.t("YOUR NEXT CHAPTER", "ВАША НОВАЯ СИСТЕМА")
+                    color: InstallerTheme.subtle
+                    font.pixelSize: 10
+                    font.letterSpacing: 1.5
+                }
+                ActionButton {
+                    objectName: "diagnostics-button"
+                    visible: window.diagnosticsBackend !== null
+                    text: "Diagnostics"
+                    onClicked: diagnosticsDialog.open()
+                }
+                ActionButton {
+                    objectName: "network-button"
+                    visible: window.networkBackend !== null
+                    enabled: !flow.backend.running && flow.step < 9
+                    text: flow.t("Network & Wi-Fi", "Сеть и Wi-Fi")
+                    onClicked: networkDialog.open()
+                }
+                Rectangle {
+                    visible: flow.isPreview
+                    implicitWidth: badge.implicitWidth + 20
+                    implicitHeight: 25
+                    radius: 12
+                    color: "#25202a"
+                    border.color: "#51414d"
+                    Text {
+                        id: badge
+                        anchors.centerIn: parent
+                        text: flow.t("PREVIEW · NO DISK ACCESS", "ПРОТОТИП · БЕЗ ДОСТУПА К ДИСКАМ")
+                        color: InstallerTheme.warning
+                        font.pixelSize: 9
+                    }
+                }
+            }
+            ScrollView {
+                id: scroller
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                contentWidth: availableWidth
+                rightPadding: 10
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ScrollBar.vertical: ScrollBar {
+                    parent: scroller
+                    x: scroller.width - width
+                    y: 0
+                    width: 6
+                    height: scroller.availableHeight
+                    policy: ScrollBar.AsNeeded
+                    visible: pageViewport.contentHeight > pageViewport.height + 1
+                    contentItem: Rectangle {
+                        implicitWidth: 5
+                        implicitHeight: 32
+                        radius: 3
+                        color: InstallerTheme.border
+                    }
+                }
+                Flickable {
+                    id: pageViewport
+                    objectName: "page-viewport"
+                    contentWidth: width
+                    contentHeight: pages.height
+                    boundsBehavior: Flickable.StopAtBounds
+                    StackLayout {
+                        id: pages
+                        width: pageViewport.width
+                        height: Math.max(pageViewport.height, children[currentIndex]
+                                         ? children[currentIndex].implicitHeight : 0)
+                        currentIndex: flow.step
+                        WelcomePage {
+                            controller: flow
+                        }
+                        LanguagePage {
+                            controller: flow
+                        }
+                        TimezonePage {
+                            controller: flow
+                        }
+                        KeyboardPage {
+                            controller: flow
+                        }
+                        ModePage {
+                            controller: flow
+                        }
+                        DiskPage {
+                            controller: flow
+                        }
+                        DesktopPage {
+                            controller: flow
+                        }
+                        UserPage {
+                            id: accountPage
+                            controller: flow
+                        }
+                        SummaryPage {
+                            controller: flow
+                        }
+                        ProgressPage {
+                            controller: flow
+                        }
+                        FinishPage {
+                            controller: flow
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: InstallerTheme.border
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.minimumHeight: 40
+                spacing: 10
+                Text {
+                    Layout.fillWidth: true
+                    text: flow.t("Step ", "Шаг ") + (flow.step + 1) + " / " + flow.steps.length
+                    color: InstallerTheme.subtle
+                    font.pixelSize: 11
+                }
+                ActionButton {
+                    objectName: "reset-preview"
+                    visible: flow.isPreview && flow.step === 10
+                    text: flow.t("Start again", "Начать заново")
+                    onClicked: flow.reset()
+                }
+                ActionButton {
+                    objectName: "back-button"
+                    visible: flow.step > 0 && flow.step < 9
+                    text: flow.t("Back", "Назад")
+                    onClicked: flow.back()
+                }
+                ActionButton {
+                    objectName: "next-button"
+                    visible: flow.step !== 9 || (!flow.isPreview && flow.backend.failed)
+                    enabled: (flow.step === 10 || flow.canNext || (!flow.isPreview && flow.backend.failed))
+                             && !(flow.step === 8 && window.networkBackend && window.networkBackend.state.busy)
+                    primary: true
+                    text: !flow.isPreview && flow.step === 10 ? flow.t("Restart", "Перезагрузить") :
+                          !flow.isPreview && flow.backend.failed ? flow.t("Shut down", "Выключить") :
+                                                                                         !flow.isPreview
+                                                                                         && flow.step === 8
+                                                                                         ? "Install SeqLinux" :
+                                                                                           flow.step === 10
+                                                                                           ? flow.t("Close preview",
+                                                                                                    "Закрыть прототип") :
+                                                                                             flow.step === 8
+                                                                                             ? flow.t("Simulate installation",
+                                                                                                      "Имитировать установку") :
+                                                                                               flow.t("Next",
+                                                                                                      "Далее")
+                    onClicked: {
+                        if (!flow.isPreview && flow.step === 10)
+                            flow.backend.restart()
+                        else if (!flow.isPreview && flow.backend.failed)
+                            flow.backend.shutdown()
+                        else if (flow.step === 10)
+                            window.close()
+                        else
+                            flow.next()
+                    }
+                }
+            }
+        }
+    }
+    NumberAnimation {
+        id: reveal
+        target: pages
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: 150
+    }
+    Connections {
+        target: flow
+        function onStepChanged() {
+            pageViewport.contentY = 0
+            if (window.animationsEnabled)
+                reveal.restart()
+        }
+    }
+}

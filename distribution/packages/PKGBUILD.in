@@ -1,0 +1,34 @@
+# Generated from an allowlisted, checksummed source snapshot by prepare.py.
+pkgbase=seqlinux-components
+pkgname=(seqshell seqlinux-branding seqlinux-terminal)
+pkgver=0.2.1.dev
+pkgrel=1
+arch=('any')
+license=('custom:SeqLinux')
+options=('!strip' '!debug')
+source=('payload.tar.gz')
+sha256sums=('@SHA256@')
+
+package_seqshell() {
+    pkgdesc='Seq Desktop shell and independent lock screen for Hyprland'
+    depends=('quickshell>=0.3.2' 'hyprland' 'python' 'python-gobject' 'python-dasbus'
+             'qt6-svg' 'qt6-wayland' 'pipewire' 'wireplumber' 'networkmanager'
+             'swaync' 'brightnessctl' 'upower' 'ttf-nerd-fonts-symbols-mono'
+             'noto-fonts' 'systemd' 'waybar' 'hyprlock' 'bluez' 'bluez-utils')
+    optdepends=('awww: wallpaper changes' 'dolphin: file manager' 'polkit-kde-agent: authorization prompts'
+                'udisks2: storage management' 'accountsservice: user information')
+    cp -a "$srcdir/payload/seqshell/." "$pkgdir/"
+}
+
+package_seqlinux-branding() {
+    pkgdesc='SeqLinux artwork and Fastfetch defaults (no bootloader or SDDM activation)'
+    depends=('fastfetch')
+    cp -a "$srcdir/payload/seqlinux-branding/." "$pkgdir/"
+}
+
+package_seqlinux-terminal() {
+    pkgdesc='Seq Terminal: Kitty, searchable Bash history and SeqLinux presentation'
+    depends=('kitty' 'bash' 'bash-completion' 'fastfetch' 'starship' 'fzf' 'less'
+             'git' 'ttf-jetbrains-mono-nerd' 'seqlinux-branding')
+    cp -a "$srcdir/payload/seqlinux-terminal/." "$pkgdir/"
+}

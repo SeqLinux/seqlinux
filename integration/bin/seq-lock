@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Start an independent locker; never kill a real session lock or bypass PAM."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+
+def status():
+    reply = subprocess.run(["qs", "-c", "seq-lock", "ipc", "call", "lock", "status"], capture_output=True, text=True, timeout=2)
+    if reply.returncode:
+        return None
+    return json.loads(reply.stdout)
+
+
+def main():
+    preview = len(sys.argv) > 1 and sys.argv[1] == "preview"
+    if len(sys.argv) > 1 and not preview:
+        raise ValueError("Usage: seq-lock [preview]")
+    current = status()
+    if current and not current["preview"]:
+        # A pending/secure real locker must never be replaced by a preview.
+        return
+    if current and current["preview"]:
+        if preview:
+            return
+        subprocess.run(["qs", "-c", "seq-lock", "ipc", "call", "lock", "closePreview"], check=True)
+        for _ in range(20):
+            if status() is None:
+                break
+            time.sleep(0.1)
+    environment = dict(os.environ, LC_ALL="C.UTF-8")
+    environment.pop("SEQSHELL_LOCK_PREVIEW", None)
+    if preview:
+        environment["SEQSHELL_LOCK_PREVIEW"] = "1"
+    command = ["qs", "-c", "seq-lock", "--no-duplicate", "--daemonize"]
+    renderer = Path(__file__).with_name("seq-render")
+    if renderer.is_file():
+        command = [sys.executable, str(renderer), "run", "--", *command]
+    subprocess.run(command, check=True, env=environment)
+    for _ in range(40):
+        current = status()
+        if current and (current["preview"] if preview else current["secure"]):
+            return
+        time.sleep(0.1)
+    raise RuntimeError("Seq Lock did not report readiness; inspect its Quickshell log")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print("Seq Lock: " + str(error), file=sys.stderr)
+        if len(sys.argv) > 1:
+            sys.exit(1)
+        # Keep the known locker available when the new config cannot start.
+        # This does not unlock or terminate any running lock process.
+        os.execvp("hyprlock", ["hyprlock"])

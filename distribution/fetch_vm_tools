@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+set -euo pipefail
+# Extract signed tools into a private directory; never install packages on host.
+[[ "$#" -eq 1 ]] || { printf '%s\n' 'Usage: fetch_vm_tools <new-or-existing-private-tool-directory>' >&2; exit 2; }
+tool_dir="$(realpath -m -- "$1")"
+[[ "$tool_dir" != / && "$tool_dir" != "$HOME" && "$tool_dir" != /usr* ]] || exit 2
+mkdir -p -- "$tool_dir/packages" "$tool_dir/root"
+packages=(extra/qemu-common extra/qemu-system-x86 extra/qemu-system-x86-firmware extra/edk2-ovmf
+          extra/capstone extra/rdma-core extra/libslirp extra/vde2 extra/libxdp extra/libcbor extra/ndctl extra/dtc
+          extra/qemu-hw-display-virtio-gpu extra/qemu-hw-display-virtio-gpu-pci extra/qemu-hw-display-virtio-vga extra/seabios)
+package_list="$(pacman -Sddp --print-format '%n %l' "${packages[@]}")"
+while read -r package url; do
+    [[ "$package" =~ ^[a-z0-9-]+$ && "${url##*/}" == *.pkg.tar.zst ]] || exit 1
+    # The requested packages are explicitly from extra; ignore shared cache URLs.
+    url="https://geo.mirror.pkgbuild.com/extra/os/x86_64/${url##*/}"
+    archive="$tool_dir/packages/${url##*/}"
+    [[ -f "$archive" ]] || curl --fail --location --max-time 90 --output "$archive" "$url"
+    [[ -f "$archive.sig" ]] || curl --fail --location --max-time 30 --output "$archive.sig" "$url.sig"
+    pacman-key --verify "$archive.sig" "$archive"
+    bsdtar --no-same-owner -xf "$archive" -C "$tool_dir/root"
+done <<< "$package_list"
+printf '%s\n' "$tool_dir/root/usr/bin/qemu-system-x86_64"

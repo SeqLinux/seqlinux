@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+# Wait for our user's compositor socket, not a fixed boot-time delay.
+set -euo pipefail
+awww-daemon &
+daemon_pid=$!
+for attempt in {1..30}; do
+    if awww query >/dev/null 2>&1; then
+        exec awww img /usr/share/backgrounds/seqlinux/default.png --transition-type none
+    fi
+    if ! kill -0 "$daemon_pid" 2>/dev/null; then
+        printf '%s\n' 'SeqLinux wallpaper daemon exited before becoming ready.' >&2
+        exit 1
+    fi
+    sleep 0.2
+done
+printf '%s\n' 'SeqLinux wallpaper daemon did not become ready within 6 seconds.' >&2
+exit 1

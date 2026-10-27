@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# This changes only SDDM's session catalogue, never the running display manager.
+[[ "$EUID" -eq 0 ]] || { printf '%s\n' 'Run with administrator authorization.' >&2; exit 1; }
+source_root="$(dirname -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")")"
+source_config="$source_root/sddm/20-seqlinux-sessions.conf"
+target_dir=/usr/local/share/seqlinux/wayland-sessions
+target_config=/etc/sddm.conf.d/20-seqlinux-sessions.conf
+
+for session in seq-desktop plasma; do
+    # SDDM session entries are not application launchers: KDE legitimately omits
+    # Type and both entries use DesktopNames, which desktop-file-validate rejects.
+    [[ -r "/usr/share/wayland-sessions/$session.desktop" ]]
+done
+[[ -x /usr/bin/start-hyprland && -x /usr/bin/startplasma-wayland ]]
+[[ -f "$source_config" ]]
+
+# Never overwrite an existing administrator-managed filter without inspection.
+if [[ -e "$target_config" || -L "$target_config" || -e "$target_dir" || -L "$target_dir" ]]; then
+    printf '%s\n' 'A session filter already exists; inspect it before modifying it.' >&2
+    exit 1
+fi
+
+install -d -m 755 /var/backups/seqlinux
+backup_dir="$(mktemp -d /var/backups/seqlinux/sddm-sessions-XXXXXXXX)"
+if [[ -f /etc/sddm.conf ]]; then
+    cp -a /etc/sddm.conf "$backup_dir/sddm.conf"
+fi
+if [[ -d /etc/sddm.conf.d ]]; then
+    cp -a /etc/sddm.conf.d "$backup_dir/sddm.conf.d"
+fi
+
+install -d -m 755 "$target_dir" /etc/sddm.conf.d
+ln -s /usr/share/wayland-sessions/seq-desktop.desktop "$target_dir/seq-desktop.desktop"
+ln -s /usr/share/wayland-sessions/plasma.desktop "$target_dir/plasma.desktop"
+# Publish the config last: SDDM keeps its original complete catalogue until both
+# retained entries exist. Symlinks continue to receive package-owned KDE updates.
+install -m 644 "$source_config" "$target_config"
+printf 'SDDM session filter installed. Backup: %s\n' "$backup_dir"
+printf '%s\n' 'Visible Wayland sessions: Seq Desktop; Plasma (Wayland).'
+printf '%s\n' 'SDDM was not restarted; the current desktop is unchanged.'

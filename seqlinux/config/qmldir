@@ -1,0 +1,4 @@
+module SeqShell.Config
+singleton Theme 1.0 Theme.qml
+singleton Preferences 1.0 Preferences.qml
+singleton SettingsSchema 1.0 SettingsSchema.qml

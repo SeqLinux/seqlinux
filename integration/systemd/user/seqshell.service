@@ -1,0 +1,20 @@
+[Unit]
+Description=SeqShell desktop panel and shell
+PartOf=graphical-session.target
+StartLimitIntervalSec=30
+StartLimitBurst=3
+OnFailure=seqshell-fallback.service
+
+[Service]
+Type=simple
+Environment=SEQSHELL_PREVIEW=0
+UnsetEnvironment=SEQSHELL_SETTINGS_PATH
+ExecCondition=%h/.local/bin/seqshell-session check
+ExecStart=%h/.local/bin/seqshell-session run
+ExecStartPost=%h/.local/bin/seqshell-session ready
+TimeoutStartSec=40
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5
+
+# Started explicitly by Hyprland, not enabled for Plasma or other sessions.

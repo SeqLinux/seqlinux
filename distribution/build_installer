@@ -1,0 +1,20 @@
+#!/usr/bin/bash
+# Use stock Arch headers, libraries and CRT objects, not the build laptop's CRT.
+set -euo pipefail
+[[ $# == 2 ]] || { printf '%s\n' 'Usage: bash distribution/build_installer <stock-Arch-airootfs> <new-build-directory>' >&2; exit 2; }
+sysroot=$(realpath -- "$1")
+output=$(realpath -m -- "$2")
+repo_dir=$(dirname -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")")
+[[ -f "$sysroot/usr/lib/Scrt1.o" && -d "$sysroot/usr/lib/cmake/Qt6" ]] || {
+    printf '%s\n' 'The sysroot must contain stock Arch glibc and Qt 6 development files.' >&2
+    exit 1
+}
+cmake -S "$repo_dir/seq-installer/native" -B "$output" \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSROOT="$sysroot" \
+    -DCMAKE_FIND_ROOT_PATH="$sysroot" -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
+    -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY \
+    -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER -DCMAKE_SKIP_RPATH=ON \
+    "-DCMAKE_CXX_FLAGS=-march=x86-64 -mtune=generic -B${sysroot}/usr/lib/"
+cmake --build "$output" --parallel 2
+python3 -B -c 'import importlib.util, pathlib, sys; spec = importlib.util.spec_from_file_location("iso", sys.argv[1]); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module); module.validate_binary(pathlib.Path(sys.argv[2]))' \
+    "$repo_dir/distribution/prepare_iso.py" "$output/seq-installer"

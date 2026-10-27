@@ -1,0 +1,45 @@
+#!/usr/bin/bash
+# Launch one unprivileged UI; the root worker keeps its separate /run workspace.
+set -euo pipefail
+umask 077
+if (( EUID == 0 )) || (( $# != 0 )); then
+    printf '%s\n' 'Run seq-installer as the live user, without sudo or arguments.' >&2
+    exit 1
+fi
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/seq-installer"
+mkdir -p "$log_dir"
+export QT_QUICK_CONTROLS_STYLE=Basic
+export QT_QPA_PLATFORM=wayland
+# The wizard uses no shaders. Shared-memory rendering also works without GPU 3D.
+export QT_QUICK_BACKEND=software
+if [[ -z ${WAYLAND_DISPLAY:-} || -z ${XDG_RUNTIME_DIR:-} ]]; then
+    printf '%s\n' 'No graphical session. Use seq-installer-recover from TTY2, then Ctrl+Alt+F1.' >&2
+    exit 1
+fi
+exec 9> "$XDG_RUNTIME_DIR/seq-installer-ui.lock"
+if ! flock -n 9; then
+    printf '%s\n' 'The installer is already open. Use Alt+Tab to return to it.'
+    hyprctl eval 'hl.dispatch(hl.dsp.focus({window="class:^(org.seqlinux.Installer)$"}))'
+    exit 0
+fi
+if [[ -f "$log_dir/ui.log" ]]; then
+    mv -f -- "$log_dir/ui.log" "$log_dir/ui.previous.log"
+fi
+if /usr/libexec/seq-installer-ui > "$log_dir/ui.log" 2>&1; then
+    printf '%s\n' 'Installer closed. Win+I opens it again; Win+Q opens a terminal.'
+else
+    status=$?
+    if (( status == 10 )); then
+        # Only an explicit shutdown action returns this reserved status.
+        exec /usr/bin/systemctl poweroff
+    fi
+    if (( status == 11 )); then
+        # Only a verified installation exposes the restart action.
+        exec /usr/bin/systemctl reboot
+    fi
+    printf '\nInstaller startup/runtime failure (exit %s).\n' "$status" >> "$log_dir/ui.log"
+    # Release the lock before opening a shell so a manual retry is possible.
+    flock -u 9
+    exec 9>&-
+    exec /usr/bin/seq-installer-terminal --diagnostics
+fi

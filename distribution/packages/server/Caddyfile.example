@@ -1,0 +1,8 @@
+# Replace repo.example.com with YOUR domain before validating this file.
+repo.example.com {
+    root * /srv/seqlinux-repo
+    file_server
+    # Metadata must not be cached across a channel update.
+    header Cache-Control "no-cache"
+    header X-Content-Type-Options "nosniff"
+}

@@ -1,0 +1,60 @@
+/* SeqShell notification surfaces. Tokens are resolved by NotificationAppearance. */
+@define-color seq_accent @ACCENT@;
+@define-color seq_panel rgba(@BACKGROUND_RGB@, @OPACITY@);
+@define-color seq_surface @SURFACE@;
+@define-color seq_hover @HOVER@;
+@define-color seq_border rgba(61, 74, 64, 0.45);
+@define-color seq_text #f3f6f3;
+@define-color seq_muted #9aa39c;
+
+* { font-family: "@FONT@"; font-size: 13px; text-shadow: none; }
+notificationwindow, blankwindow { background: transparent; }
+.floating-notifications { padding-top: @POPUP_OFFSET@px; }
+.notification-row { outline: none; background: transparent; }
+.notification-row:focus { background: transparent; }
+.notification-row .notification-background { padding: 6px 10px; }
+.notification-row .notification-background .notification {
+    background: @seq_panel;
+    border: 1px solid @seq_border;
+    border-left: 3px solid @seq_accent;
+    border-radius: @RADIUS@px;
+    box-shadow: none;
+    padding: 0;
+    transition: background @ANIMATION@ms ease;
+}
+.notification-row .notification-background .notification:hover { background: @seq_hover; }
+.notification-row .notification-background .notification.critical { border-left-color: #ef7373; }
+.notification-content { padding: 14px; background: transparent; }
+.summary { color: @seq_text; font-size: 14px; font-weight: 600; }
+.body { color: @seq_muted; font-size: 12px; }
+.time { color: @seq_muted; font-size: 10px; }
+.close-button {
+    background: @seq_surface; color: @seq_muted; border: none;
+    border-radius: 10px; margin: 8px; min-width: 24px; min-height: 24px;
+    padding: 0; box-shadow: none;
+}
+.close-button:hover { background: @seq_hover; color: @seq_accent; }
+.notification-action, .notification-default-action { background: transparent; color: @seq_text; border: none; box-shadow: none; }
+.notification-action { background: @seq_surface; border-radius: 10px; margin: 4px; padding: 7px 12px; }
+.notification-action:hover { background: @seq_hover; color: @seq_accent; }
+.control-center {
+    background: @seq_panel; border: 1px solid @seq_border;
+    border-radius: @RADIUS@px; padding: 14px; color: @seq_text; box-shadow: none;
+}
+.control-center-list { background: transparent; }
+.control-center .notification-row .notification-background { padding: 5px 0; }
+.widget-title { margin: 4px 2px 14px; color: @seq_text; }
+.widget-title > label { font-size: 19px; font-weight: 600; }
+.widget-title > button {
+    background: @seq_surface; color: @seq_muted; border: 1px solid @seq_border;
+    border-radius: 10px; padding: 7px 12px; box-shadow: none;
+}
+.widget-title > button:hover { background: @seq_hover; color: @seq_accent; }
+.widget-dnd { background: @seq_surface; padding: 12px; margin: 0 0 12px; border-radius: 12px; color: @seq_text; }
+.widget-dnd > switch { background: @seq_hover; border: none; border-radius: 20px; box-shadow: none; }
+.widget-dnd > switch:checked { background: @seq_accent; }
+.widget-dnd > switch slider { background: @seq_text; border-radius: 20px; border: none; box-shadow: none; }
+.control-center-list-placeholder { color: @seq_muted; font-size: 13px; }
+.notification-group { background: transparent; }
+.notification-group-headers { color: @seq_muted; }
+.notification-group-buttons button { color: @seq_text; background: @seq_surface; border: none; border-radius: 10px; box-shadow: none; }

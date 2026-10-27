@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=SeqLinux
+Description=SeqLinux sign-in screen
+Author=SeqLinux Project
+Type=sddm-theme
+Version=0.1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=seqlinux
+Theme-API=2.0
+QtVersion=6

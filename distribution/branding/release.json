@@ -1,0 +1,7 @@
+{
+  "name": "SeqLinux",
+  "id": "seqlinux",
+  "version": "0.1.0",
+  "build": "2026.10.19.4",
+  "channel": "development"
+}

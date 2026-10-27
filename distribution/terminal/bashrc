@@ -1,0 +1,85 @@
+# Seq Terminal interactive features; never source this in non-interactive jobs.
+[[ $- == *i* ]] || return
+[[ ${SEQ_TERMINAL_PROFILE_LOADED-} != 1 ]] || return
+SEQ_TERMINAL_PROFILE_LOADED=1
+
+HISTCONTROL=ignoredups:erasedups
+HISTSIZE=10000
+HISTFILESIZE=30000
+shopt -s histappend checkwinsize
+# Append and merge history instead of overwriting another open terminal's file.
+_seq_terminal_history() { history -a; history -n; }
+PROMPT_COMMAND+=(_seq_terminal_history)
+
+alias ls='ls --color=auto'
+alias ll='ls -alh --color=auto'
+alias la='ls -A --color=auto'
+alias grep='grep --color=auto'
+alias ..='cd ..'
+alias ...='cd ../..'
+
+mkcd() {
+    [[ $# == 1 ]] || { printf 'Usage: mkcd DIRECTORY\n' >&2; return 2; }
+    mkdir -p -- "$1" && cd -- "$1"
+}
+up() {
+    local count=${1:-1} destination=.
+    [[ $# -le 1 && $count =~ ^[0-9]{1,2}$ ]] && (( 10#$count >= 1 )) || {
+        printf 'Usage: up [1-99]\n' >&2; return 2;
+    }
+    for ((count=10#$count; count>0; count--)); do destination+=/..; done
+    cd -- "$destination"
+}
+seq-terminal-help() {
+    printf '%s\n' 'Seq Terminal' \
+        'Ctrl+R: search history    Ctrl+T: insert a file    Alt+C: find a directory' \
+        'Tab: completion    Up/Down: history matching the current prefix' \
+        'Ctrl+Shift+C / V: copy / paste    Ctrl+Shift+F: scrollback' \
+        'Ctrl+Shift+T: tab    Ctrl+Shift+Enter: split    Ctrl+Shift+G: last output' \
+        'mkcd DIRECTORY: create and enter    up [N]: go up    ll / la: list files' \
+        'neofetch: show system information (Fastfetch backend)' \
+        'Disable startup information: create ~/.config/seqlinux/terminal-no-fetch'
+}
+# Keep the familiar command available even without the legacy Neofetch package.
+if ! command -v neofetch >/dev/null 2>&1; then
+    neofetch() { command fastfetch "$@"; }
+fi
+
+if [[ ! ${BASH_COMPLETION_VERSINFO-} && -r /usr/share/bash-completion/bash_completion ]]; then
+    source /usr/share/bash-completion/bash_completion
+fi
+if command -v fzf >/dev/null 2>&1; then
+    # Installed package code only, never a downloaded shell script.
+    source <(fzf --bash)
+fi
+
+_seq_data=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+if [[ ${STARSHIP_SHELL-} != bash ]] && command -v starship >/dev/null 2>&1; then
+    if [[ ! ${STARSHIP_CONFIG-} && ! -f ${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml ]]; then
+        export STARSHIP_CONFIG="$_seq_data/starship.toml"
+    fi
+    eval "$(starship init bash)"
+fi
+# Respect a personal Readline configuration. The distributed defaults are opt-in
+# for existing users and installed as a tiny include for newly created users.
+if [[ ! -e ~/.inputrc ]]; then
+    bind -f "$_seq_data/inputrc"
+fi
+_seq_terminal_welcome() {
+    if [[ -t 1 && ${TERM-} != dumb && ! ${SSH_CONNECTION-} && ! ${SEQ_TERMINAL_CLEAN-} \
+      && ! ${SEQ_TERMINAL_WELCOMED-} \
+      && ! -e ${XDG_CONFIG_HOME:-$HOME/.config}/seqlinux/terminal-no-fetch ]]; then
+        export SEQ_TERMINAL_WELCOMED=1
+        if command -v fastfetch >/dev/null 2>&1; then
+            # Keep the user's original layout on wide windows. A narrow split
+            # cannot fit an ASCII logo beside hardware details without wrapping.
+            if (( ${COLUMNS:-120} < 110 )); then
+                command fastfetch --logo none
+            else
+                command fastfetch
+            fi
+        fi
+    fi
+}
+_seq_terminal_welcome
+unset _seq_data

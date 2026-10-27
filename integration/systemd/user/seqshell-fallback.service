@@ -1,0 +1,9 @@
+[Unit]
+Description=Recoverable Waybar fallback for SeqShell
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecCondition=%h/.local/bin/seqshell-session check
+ExecStart=%h/.local/bin/seqshell-session fallback
+TimeoutStopSec=5

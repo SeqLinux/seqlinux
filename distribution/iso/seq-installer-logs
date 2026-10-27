@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# The privileged helper reads only fixed logs; formatting/export is unprivileged.
+set -euo pipefail
+[[ "$#" -eq 0 ]] || { printf '%s\n' 'Usage: seq-installer-logs' >&2; exit 2; }
+/usr/bin/pkexec /usr/libexec/seq-installer-log-reader | /usr/bin/python3 -I -c '
+import json, sys
+report = json.load(sys.stdin)
+print(report.get("text", report.get("message", "No diagnostic response")))
+raise SystemExit(0 if report.get("event") == "diagnostics" else 1)
+'

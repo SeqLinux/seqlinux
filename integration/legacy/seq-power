@@ -1,0 +1,56 @@
+#!/bin/bash
+
+STYLE="$HOME/.config/seqlinux/power/style.css"
+
+choice=$(printf "󰌾  Lock\n󰒲  Suspend\n󰍃  Logout\n󰜉  Reboot\n󰐥  Shutdown" | \
+    wofi \
+        --dmenu \
+        --prompt "Power" \
+        --width 340 \
+        --height 320 \
+        --style "$STYLE")
+
+[ -z "$choice" ] && exit 0
+
+case "$choice" in
+    *Lock*)
+        ~/.local/bin/seq-lock
+        ;;
+
+    *Suspend*)
+        systemctl suspend
+        ;;
+
+    *Logout*)
+        confirm=$(printf "Cancel\nLogout" | wofi \
+        --dmenu \
+        --prompt "Logout from Seq Desktop?" \
+        --width 340 \
+        --height 170 \
+        --style "$STYLE")
+
+        [ "$confirm" = "Logout" ] && hyprctl dispatch exit
+        ;;
+
+    *Reboot*)
+        confirm=$(printf "Cancel\nReboot" | wofi \
+            --dmenu \
+            --prompt "Reboot computer?" \
+            --width 320 \
+            --height 160\
+            --style "$STYLE")
+
+        [ "$confirm" = "Reboot" ] && systemctl reboot
+        ;;
+
+    *Shutdown*)
+        confirm=$(printf "Cancel\nShutdown" | wofi \
+            --dmenu \
+            --prompt "Shutdown computer?" \
+            --width 320 \
+            --height 160\
+            --style "$STYLE")
+
+        [ "$confirm" = "Shutdown" ] && systemctl poweroff
+        ;;
+esac

@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Reject stale systemd environments and Wayland sockets owned by other desktops."""
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import time
+
+
+def display_path(runtime, display):
+    return (Path(runtime) / display).resolve()
+
+
+def session_identity(environment):
+    desktops = set(re.split(r"[:;]", environment.get("XDG_CURRENT_DESKTOP", "").lower()))
+    if "hyprland" not in desktops or desktops & {"kde", "plasma"}:
+        raise ValueError("the current desktop is not Hyprland/Seq Desktop")
+    if environment.get("XDG_SESSION_TYPE") != "wayland":
+        raise ValueError("the current session is not Wayland")
+    runtime = environment.get("XDG_RUNTIME_DIR", "")
+    display = environment.get("WAYLAND_DISPLAY", "")
+    signature = environment.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+    if not runtime or not Path(runtime).is_absolute() or not display or not signature:
+        raise ValueError("the Hyprland session identity is incomplete")
+    return signature, display_path(runtime, display)
+
+
+def query(arguments, environment):
+    result = subprocess.run(["hyprctl", *arguments], env=environment, text=True,
+                            capture_output=True, timeout=2, check=True)
+    return json.loads(result.stdout)
+
+
+def check_session(environment):
+    signature, socket = session_identity(environment)
+    info = socket.stat()
+    if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid():
+        raise ValueError("the Wayland socket is unavailable or belongs to another user")
+    instances = query(["-j", "instances"], environment)
+    if not isinstance(instances, list):
+        raise ValueError("Hyprland returned an invalid instance list")
+    instance = next((item for item in instances if item.get("instance") == signature), None)
+    if not instance or not instance.get("wl_socket"):
+        raise ValueError("the original Hyprland instance has ended")
+    if display_path(environment["XDG_RUNTIME_DIR"], instance["wl_socket"]) != socket:
+        raise ValueError("the Wayland socket belongs to a different compositor")
+    pid = instance.get("pid")
+    if type(pid) is not int or pid <= 0 or Path(f"/proc/{pid}").stat().st_uid != os.getuid():
+        raise ValueError("the Hyprland compositor process is unavailable")
+    # Instance metadata may survive logout. Require a live reply from that exact
+    # compositor, not merely a reused Wayland socket or a desktop-name variable.
+    monitors = query(["--instance", signature, "-j", "monitors"], environment)
+    if not isinstance(monitors, list) or not monitors:
+        raise ValueError("the Hyprland compositor has no active display")
+
+
+def main(arguments=()):
+    if list(arguments) not in ([], ["--wait"]):
+        print("Usage: seqshell-session-guard [--wait]", file=sys.stderr)
+        return 2
+    environment = dict(os.environ)
+    try:
+        # Never wait for, import or change a KDE/Plasma environment. Only the
+        # initial Hyprland startup may wait briefly for its own IPC/output.
+        session_identity(environment)
+    except (ValueError, OSError) as error:
+        print(f"SeqShell session check: skipped ({error}).", file=sys.stderr)
+        return 1
+    deadline = time.monotonic() + (5 if arguments else 0)
+    while True:
+        try:
+            check_session(environment)
+            return 0
+        except (ValueError, OSError, subprocess.SubprocessError, TypeError, KeyError, AttributeError) as error:
+            if time.monotonic() >= deadline:
+                print(f"SeqShell session check: skipped ({error}).", file=sys.stderr)
+                # ExecCondition treats 1 as a clean skip, not an OnFailure loop.
+                return 1
+            time.sleep(0.15)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

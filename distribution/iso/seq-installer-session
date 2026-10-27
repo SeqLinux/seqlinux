@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+set -euo pipefail
+umask 077
+export XCURSOR_THEME=breeze_cursors
+export XCURSOR_SIZE=24
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/seq-installer"
+mkdir -p "$log_dir"
+printf 'Starting SeqLinux installer session. Ctrl+Alt+F2 opens a recovery console.\n'
+if /usr/bin/start-hyprland -- --config /etc/seq-installer/hyprland.lua > "$log_dir/compositor.log" 2>&1; then
+    printf 'The graphical session ended.\n'
+else
+    status=$?
+    printf 'The graphical session failed (exit %s).\n' "$status"
+    tail -n 60 "$log_dir/compositor.log"
+fi
+printf '\nRun seq-installer-session to retry, or seq-installer-diagnostics for logs.\n'
+exec /usr/bin/bash --noprofile

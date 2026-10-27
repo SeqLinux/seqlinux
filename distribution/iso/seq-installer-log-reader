@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# Fixed, read-only polkit entry point. Never accept a caller-supplied path.
+set -euo pipefail
+[[ "$#" -eq 0 ]] || exit 2
+exec /usr/bin/python3 -I /usr/share/seq-installer/engine/main.py logs
