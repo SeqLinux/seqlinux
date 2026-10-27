@@ -1,14 +1,36 @@
-# Licensing status
+# Licensing scope
 
-No top-level redistribution license has been selected for the SeqLinux project.
-This private source import does not grant a new license or change ownership.
+The original SeqLinux software, configuration, build scripts, tests, and
+accompanying documentation in this repository are licensed under the GNU
+General Public License, version 3 only (SPDX: `GPL-3.0-only`), except where an
+existing file-specific notice states otherwise. See [LICENSE](LICENSE).
 
-Before making the source or binary releases public, the project owner must:
+Copyright (C) 2026 Mykyta Minaiev (Nik3310), for original SeqLinux work to which
+the project owner holds rights. Existing authorship and copyright notices must
+be preserved; this declaration does not claim ownership of third-party work.
 
-1. Confirm ownership and permitted use of source code and artwork.
-2. Choose and add appropriate licenses and copyright notices.
-3. Retain the licenses and attribution required by third-party components.
-4. Review separately distributed packages and assets, not just this source tree.
+This software is provided without warranty, to the extent permitted by law.
+See sections 15 and 16 of the license for the full disclaimer.
 
-Runtime dependencies such as Arch Linux packages, Hyprland, Quickshell, Qt, and
-KDE retain their own licenses. This document does not relicense them.
+## Artwork, names, and public keys
+
+This software-license selection does not license the SeqLinux name or logos,
+ASCII logo artwork, wallpapers, or other visual artwork (including SVG and PNG
+assets). Their redistribution terms and provenance still require separate
+review. No trademark permission or endorsement is granted by this document.
+Public signing keys retain their identity and trust purpose; this declaration
+does not grant authority to sign releases as SeqLinux.
+
+## Third-party components and releases
+
+Arch Linux packages, Hyprland, Quickshell, Qt, KDE, and other dependencies retain
+their own licenses. Existing notices on copied or adapted material take
+precedence; this document does not relicense someone else's work.
+
+Before distributing a source or binary release, review third-party notices,
+artwork permissions, dependency compatibility, and corresponding-source
+obligations for the actual shipped components. Adding this license is not a
+claim that the complete ISO or its bundled artwork has passed that review.
+
+The repository remains private. This change does not publish the repository or
+rewrite the licensing history of previously built packages or ISO images.

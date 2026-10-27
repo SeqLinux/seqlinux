@@ -4,7 +4,7 @@ pkgname=(seqshell seqlinux-branding seqlinux-terminal)
 pkgver=0.2.1.dev
 pkgrel=1
 arch=('any')
-license=('custom:SeqLinux')
+license=('GPL-3.0-only' 'custom:SeqLinux-artwork')
 options=('!strip' '!debug')
 source=('payload.tar.gz')
 sha256sums=('@SHA256@')
@@ -27,6 +27,7 @@ package_seqlinux-branding() {
 }
 
 package_seqlinux-terminal() {
+    license=('GPL-3.0-only')
     pkgdesc='Seq Terminal: Kitty, searchable Bash history and SeqLinux presentation'
     depends=('kitty' 'bash' 'bash-completion' 'fastfetch' 'starship' 'fzf' 'less'
              'git' 'ttf-jetbrains-mono-nerd' 'seqlinux-branding')

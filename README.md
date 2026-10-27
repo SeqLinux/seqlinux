@@ -77,6 +77,7 @@ through signed pacman packages.
 
 ## Publication and licensing
 
-This repository is private. No open-source license is implied by the initial
-import. Review project ownership, artwork, and third-party notices before a
-public release; see [LICENSE-STATUS.md](LICENSE-STATUS.md).
+Original SeqLinux software is licensed under **GPL-3.0-only**; see [LICENSE](LICENSE).
+Artwork, branding, and third-party material are not automatically covered by
+that grant. See [LICENSE-STATUS.md](LICENSE-STATUS.md) for scope and release-review
+requirements. The repository remains private.

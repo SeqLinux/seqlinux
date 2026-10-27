@@ -46,6 +46,19 @@ class PackagingTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             prepare.prepare(self.path)
 
+    def test_license_and_scope_are_shipped_without_relicensing_artwork(self):
+        output = prepare.prepare(self.path / "licensed-build")
+        for name in ("seqshell", "seqlinux-branding", "seqlinux-terminal"):
+            directory = output / "payload" / name / "usr/share/licenses" / name
+            self.assertEqual((directory / "LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
+            self.assertEqual((directory / "LICENSE-STATUS.md").read_bytes(),
+                             (ROOT / "LICENSE-STATUS.md").read_bytes())
+            self.assertIn("GPL-3.0-only", (directory / "NOTICE").read_text())
+            self.assertNotIn("no top-level", (directory / "NOTICE").read_text())
+        self.assertIn("license=('GPL-3.0-only' 'custom:SeqLinux-artwork')", (output / "PKGBUILD").read_text())
+        manifest = json.loads((output / "source-manifest.json").read_text())
+        self.assertTrue(manifest["licenseReviewRequired"])
+
     def test_system_qml_and_services_are_updatable_not_home_copies(self):
         output = prepare.prepare(self.path / "build") / "payload/seqshell"
         self.assertEqual((output / "etc/xdg/quickshell/seqlinux").readlink(), Path("/usr/share/quickshell/seqlinux"))

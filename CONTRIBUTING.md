@@ -1,5 +1,13 @@
 # Extending SeqShell
 
+## Licensing
+
+Original project software is licensed under GPL-3.0-only; see `LICENSE` and
+`LICENSE-STATUS.md`. Preserve existing third-party notices and document the
+origin and license of imported material. Do not assume that artwork is covered
+by the software license. No copyright assignment or commercial relicensing
+permission is requested by this contribution guide.
+
 SeqShell uses native Quickshell services where available. Keep Hyprland Lua,
 session switching, SDDM and fallback desktop components outside shell UI changes.
 

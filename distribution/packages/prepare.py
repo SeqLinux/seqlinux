@@ -10,8 +10,8 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-NOTICE = ("SeqLinux project sources currently have no top-level redistribution license.\n"
-          "The project owner must review ownership and choose a license before public distribution.\n"
+NOTICE = ("Original SeqLinux software is licensed under GPL-3.0-only; see LICENSE.\n"
+          "See LICENSE-STATUS.md for artwork exclusions and release-review requirements.\n"
           "Third-party runtime dependencies retain their own licenses and are not bundled here.\n")
 
 
@@ -83,6 +83,8 @@ def prepare(destination, pkgrel=3):
     module.stage(terminal)
     for name in ("seqshell", "seqlinux-branding", "seqlinux-terminal"):
         write(payload / name / "usr/share/licenses" / name / "NOTICE", NOTICE)
+        for document in ("LICENSE", "LICENSE-STATUS.md"):
+            copy(ROOT / document, payload / name / "usr/share/licenses" / name / document)
     archive = destination / "payload.tar.gz"
     with tarfile.open(archive, "w:gz", format=tarfile.PAX_FORMAT, dereference=False) as output:
         def normalize(info):
