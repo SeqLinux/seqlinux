@@ -78,7 +78,7 @@ These source checks do not certify QML rendering, native builds, installation,
 hardware support, or release readiness. Review the skip messages in each run.
 
 Run the same syntax check locally with `python3 tools/check_source.py`.
-The Linux source tests require Bash, Lua, Python 3, and PyGObject/GLib typelibs;
+The Linux source tests require Bash, Lua, Python 3, bsdtar, and PyGObject/GLib typelibs;
 CI installs these test dependencies on its disposable Ubuntu runner only.
 
 ## Packages and ISO builds

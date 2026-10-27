@@ -30,7 +30,8 @@ jobs:
       - name: Install test dependencies on the disposable runner
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y lua5.4 python3-gi gir1.2-glib-2.0
+          sudo apt-get install --no-install-recommends -y lua5.4 python3-gi gir1.2-glib-2.0 libarchive-tools
+          for tool in lua bsdtar; do command -v "$tool"; done
       - name: Audit tracked source files
         run: python3 tools/audit_source.py
       - name: Check Python, shell, and JSON syntax
