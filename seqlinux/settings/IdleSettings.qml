@@ -32,7 +32,14 @@ ColumnLayout {
             root.resetDraft()
         }
     }
-    Component.onCompleted: resetDraft()
+    // Load confirmed policy when this page opens, including after shell startup.
+    onVisibleChanged: if (visible)
+                          service.refresh()
+    Component.onCompleted: {
+        resetDraft()
+        if (visible)
+            service.refresh()
+    }
 
     Text {
         Layout.fillWidth: true

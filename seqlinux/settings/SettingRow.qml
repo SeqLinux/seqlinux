@@ -77,6 +77,7 @@ Rectangle {
             }
             ComboBox {
                 id: choice
+                objectName: "setting-choice"
                 visible: root.field.kind === "choice"
                 Layout.preferredWidth: 150
                 model: root.field.labels || []
@@ -115,6 +116,7 @@ Rectangle {
                     font.pixelSize: 15
                 }
                 delegate: ItemDelegate {
+                    objectName: "setting-choice-option-" + index
                     width: choice.width
                     height: 36
                     contentItem: Text {
