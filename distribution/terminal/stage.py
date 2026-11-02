@@ -8,12 +8,22 @@ SOURCE = Path(__file__).resolve().parent
 def stage(system, skel=None):
     directory = system / "usr/share/seqlinux/terminal"
     directory.mkdir(parents=True, exist_ok=True)
-    for name in ("kitty.conf", "starship.toml", "inputrc", "bashrc", "interactive.bash"):
+    for name in ("kitty.conf", "starship.toml", "inputrc", "bashrc", "interactive.bash", "UPDATES.md"):
         shutil.copyfile(SOURCE / name, directory / name)
     binary = system / "usr/bin/seq-terminal"
     binary.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(SOURCE / "seq-terminal", binary)
     binary.chmod(0o755)
+    updater = system / "usr/bin/sequpdate"
+    shutil.copyfile(SOURCE / "sequpdate", updater)
+    updater.chmod(0o755)
+    # A relative link keeps both names identical without depending on a user's shell.
+    shortcut = system / "usr/bin/update"
+    if shortcut.exists() or shortcut.is_symlink():
+        if not shortcut.is_symlink() or shortcut.readlink() != Path("sequpdate"):
+            raise ValueError("Refusing to replace an existing update command: " + str(shortcut))
+    else:
+        shortcut.symlink_to("sequpdate")
     desktop = system / "usr/share/applications/org.seqlinux.Terminal.desktop"
     desktop.parent.mkdir(parents=True, exist_ok=True)
     desktop.write_text("[Desktop Entry]\nType=Application\nName=Seq Terminal\n"
