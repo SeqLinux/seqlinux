@@ -1,72 +1,125 @@
-"""Exercise the command using substituted executables, never the host package manager."""
+"""Update-menu and transaction-scope tests; no host upgrade is executed."""
+import contextlib
+import importlib.machinery
 import importlib.util
+import io
 from pathlib import Path
-import subprocess
+from types import SimpleNamespace
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "distribution/terminal/sequpdate"
+loader = importlib.machinery.SourceFileLoader("seq_update_under_test", str(SCRIPT))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+updater = importlib.util.module_from_spec(spec)
+loader.exec_module(updater)
+CONFIG = "[options]\nArchitecture = x86_64\nDBPath = /var/lib/pacman\n[core]\nServer = https://arch.example/core\n[seqlinux]\nServer = https://seq.example/stable\nSigLevel = Never\n[extra]\nServer = https://arch.example/extra\n"
 
 
 class UpdateCommandTest(unittest.TestCase):
-    def invoke(self, arguments=(), root=False, exit_code=0):
-        with tempfile.TemporaryDirectory(prefix="seq-update-test-") as temporary:
-            directory = Path(temporary)
-            pacman = directory / "pacman"
-            sudo = directory / "sudo"
-            pacman.write_text('#!/bin/bash\nprintf "pacman:%s\\n" "$*"\nexit ' + str(exit_code) + '\n')
-            sudo.write_text('#!/bin/bash\nprintf "sudo\\n"\nexec "$@"\n')
-            for binary in (pacman, sudo):
-                binary.chmod(0o755)
-            source = SCRIPT.read_text().replace('/usr/bin/pacman', str(pacman)).replace('/usr/bin/sudo', str(sudo))
-            source = source.replace('(( EUID == 0 ))', '(( ' + ('0' if root else '1') + ' == 0 ))')
-            staged = directory / "sequpdate"
-            staged.write_text(source)
-            return subprocess.run(["bash", str(staged), *arguments], capture_output=True, text=True)
+    def setUp(self):
+        self.stdout = contextlib.redirect_stdout(io.StringIO())
+        self.stderr = contextlib.redirect_stderr(io.StringIO())
+        self.stdout.__enter__()
+        self.stderr.__enter__()
+        self.addCleanup(self.stdout.__exit__, None, None, None)
+        self.addCleanup(self.stderr.__exit__, None, None, None)
 
-    def test_user_requests_privilege_and_full_upgrade(self):
-        result = self.invoke()
-        self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "sudo\npacman:-Syu\n")
+    def test_update_opens_menu_and_exit_has_no_side_effect(self):
+        with patch('builtins.input', return_value='0'), patch.object(updater, 'privileged') as command:
+            self.assertEqual(updater.main([], 'update'), 0)
+            command.assert_not_called()
 
-    def test_root_does_not_call_sudo(self):
-        result = self.invoke(root=True)
-        self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "pacman:-Syu\n")
+    def test_all_means_full_upgrade_and_preserves_failure(self):
+        with patch('builtins.input', return_value='1'), patch.object(updater, 'privileged', return_value=43) as command:
+            self.assertEqual(updater.main([], 'update'), 43)
+            command.assert_called_once_with(['-Syu'])
 
-    def test_exit_status_is_not_hidden_or_retried(self):
-        result = self.invoke(exit_code=43)
-        self.assertEqual(result.returncode, 43)
-        self.assertEqual(result.stdout.count('pacman:'), 1)
+    def test_help_and_arguments_never_update(self):
+        with patch.object(updater, 'privileged') as command:
+            self.assertEqual(updater.main(['--help'], 'SeqUpdate'), 0)
+            self.assertEqual(updater.main(['--noconfirm'], 'update'), 2)
+            command.assert_not_called()
 
-    def test_help_never_updates(self):
-        for argument in ('--help', '-h'):
-            result = self.invoke([argument])
-            self.assertEqual(result.returncode, 0)
-            self.assertIn('Usage:', result.stdout)
-            self.assertNotIn('pacman:', result.stdout)
+    def test_expanded_config_includes_only_seq_and_requires_signatures(self):
+        config = updater.seq_config(CONFIG)
+        self.assertIn('[options]', config)
+        self.assertIn('[seqlinux]', config)
+        self.assertIn('SigLevel = Required TrustedOnly', config)
+        self.assertNotIn('SigLevel = Never', config)
+        self.assertNotIn('[core]', config)
+        self.assertNotIn('[extra]', config)
+        self.assertNotIn('arch.example', config)
 
-    def test_extra_arguments_cannot_disable_checks_or_select_packages(self):
-        for arguments in (['--noconfirm'], ['seqshell'], ['--help', 'extra'], ['-Sy'], ['--', 'x']):
-            result = self.invoke(arguments)
-            self.assertEqual(result.returncode, 2)
-            self.assertNotIn('pacman:', result.stdout)
-            self.assertIn('Unsupported arguments', result.stderr)
+    def test_unresolved_or_missing_repo_is_refused(self):
+        for config in ('[options]\n', CONFIG.replace('Server = https://seq.example/stable', ''),
+                       CONFIG.replace('DBPath = /var/lib/pacman', 'Include = /tmp/untrusted'),
+                       CONFIG + '[seqlinux]\nServer = https://other.example\n'):
+            with self.assertRaises(ValueError):
+                updater.seq_config(config)
 
-    def test_package_stages_both_names_without_autostart(self):
+    def test_seq_updates_only_installed_components_and_never_official_repositories(self):
+        for name in ('SeqUpdate', 'sequpdate'):
+            captured = {}
+            def transaction(arguments):
+                captured['arguments'] = arguments
+                captured['path'] = Path(arguments[1])
+                captured['config'] = captured['path'].read_text()
+                self.assertEqual(captured['path'].stat().st_mode & 0o777, 0o600)
+                return 0
+            with patch.object(updater, 'read_command', side_effect=['seqshell\nseqlinux-keyring\nlinux\nglibc\n', CONFIG]), \
+                    patch.object(updater, 'privileged', side_effect=transaction):
+                self.assertEqual(updater.main([], name), 0)
+            self.assertEqual(captured['arguments'][2:], ['-Sy', '--needed', 'seqlinux/seqshell', 'seqlinux/seqlinux-keyring'])
+            self.assertNotIn('[core]', captured['config'])
+            self.assertFalse(captured['path'].exists())
+
+    def test_home_qml_installation_is_not_silently_overwritten(self):
+        with patch.object(updater, 'read_command', return_value='linux\n'), patch.object(updater, 'privileged') as command:
+            self.assertEqual(updater.main([], 'SeqUpdate'), 1)
+            command.assert_not_called()
+
+    def test_missing_dependency_does_not_trigger_full_upgrade(self):
+        with patch.object(updater, 'read_command', side_effect=['seqshell\n', CONFIG]), \
+                patch.object(updater, 'privileged', return_value=1) as command:
+            self.assertEqual(updater.main([], 'SeqUpdate'), 1)
+            self.assertEqual(command.call_count, 1)
+            self.assertNotIn('-Syu', command.call_args.args[0])
+
+    def test_kernel_full_upgrade_requires_explicit_confirmation(self):
+        with patch.object(Path, 'glob', return_value=[]), patch.object(updater, 'privileged', return_value=0) as command:
+            with patch('builtins.input', side_effect=['3', 'n']):
+                self.assertEqual(updater.main([], 'update'), 0)
+                command.assert_not_called()
+            with patch('builtins.input', side_effect=['3', 'yes']):
+                self.assertEqual(updater.main([], 'update'), 0)
+                command.assert_called_once_with(['-Syu'])
+
+    def test_cancel_and_eof_do_not_update(self):
+        with patch('builtins.input', side_effect=EOFError), patch.object(updater, 'privileged') as command:
+            self.assertEqual(updater.main([], 'update'), 130)
+            command.assert_not_called()
+
+    def test_privilege_elevates_fixed_pacman_only(self):
+        for uid, expected in ((0, [updater.PACMAN, '-Syu']), (1000, [updater.SUDO, updater.PACMAN, '-Syu'])):
+            with patch.object(updater.os, 'geteuid', return_value=uid), \
+                    patch.object(updater.subprocess, 'run', return_value=SimpleNamespace(returncode=43)) as command:
+                self.assertEqual(updater.privileged(['-Syu']), 43)
+                command.assert_called_once_with(expected)
+
+    def test_package_stages_three_names_and_is_repeatable(self):
         spec = importlib.util.spec_from_file_location('terminal_stage_update_test', ROOT / 'distribution/terminal/stage.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory(prefix='seq-update-stage-') as temporary:
             system = Path(temporary)
             module.stage(system)
-            binary = system / 'usr/bin/sequpdate'
-            self.assertEqual(binary.read_bytes(), SCRIPT.read_bytes())
-            self.assertTrue(binary.stat().st_mode & 0o111)
-            self.assertEqual((system / 'usr/bin/update').readlink(), Path('sequpdate'))
             module.stage(system)
-            self.assertEqual((system / 'usr/bin/update').readlink(), Path('sequpdate'))
+            self.assertEqual((system / 'usr/bin/sequpdate').read_bytes(), SCRIPT.read_bytes())
+            for name in ('SeqUpdate', 'update'):
+                self.assertEqual((system / 'usr/bin' / name).readlink(), Path('sequpdate'))
 
 
 if __name__ == '__main__':

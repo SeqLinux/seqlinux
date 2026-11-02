@@ -1,20 +1,32 @@
 # Update commands
 
-`sequpdate` and `update` are equivalent commands for a full pacman repository
-refresh and system upgrade (`pacman -Syu`). A normal user is prompted by sudo;
-root runs pacman directly. Pacman lists the transaction and asks for confirmation.
-The wrapper preserves errors and does not retry, delete lock files, disable
-signatures, add repositories, restart the desktop or reboot the computer.
+`update` opens an English terminal menu: full system upgrade, SeqLinux components,
+installed kernels / safe full upgrade, cached update list, and exit.
 
-Use `sequpdate --help` or `update --help` for help without starting an update.
-Extra arguments are rejected; advanced operations can use pacman directly.
+`SeqUpdate` and `sequpdate` run only the SeqLinux component update. Both spellings
+are supported. SeqShell must already be installed as a pacman package and the
+SeqLinux repository must be configured and trusted. Home QML copies are not
+automatically migrated or overwritten.
 
-Only installed packages from configured pacman repositories are upgraded. The
-SeqLinux repository must already be connected and trusted to receive SeqLinux
-packages; these commands do not perform first-time migration from home QML copies.
-The current LAN repository additionally requires access to its server network.
-AUR and Flatpak are not included.
+The component operation keeps pacman-conf's resolved global configuration but
+includes only the seqlinux repository and enforces Required TrustedOnly signatures.
+It refreshes only this repository and targets only installed packages from this
+allowlist: seqshell, seqlinux-keyring, seqlinux-branding, seqlinux-terminal.
+Pacman verifies dependencies and asks for transaction confirmation. Existing
+system dependencies are used; missing/newer Arch dependencies are not upgraded
+in isolation. If required system dependencies cannot be satisfied, the command
+fails and recommends a separate full system upgrade; it never silently switches
+to updating everything.
 
-Both commands are staged by the seqlinux-terminal package and ISO terminal
-defaults. Personal installations may place sequpdate in ~/.local/bin with a
-relative update symlink; this does not automatically connect the package repository.
+The kernel menu explicitly offers a full system upgrade rather than an unsupported
+kernel-only partial upgrade. This requires a separate default-No confirmation;
+pacman then presents the complete transaction for confirmation as usual.
+
+Full upgrades use pacman -Syu. No command bypasses signatures, dependency checks,
+file conflicts, package locks or confirmation. AUR and Flatpak are not included.
+Cached update listing does not refresh databases and may be out of date.
+
+Source documentation:
+- https://man.archlinux.org/man/pacman-conf.8.en
+- https://man.archlinux.org/man/pacman.8.en
+- https://wiki.archlinux.org/title/System_maintenance#Partial_upgrades_are_unsupported

@@ -18,12 +18,13 @@ def stage(system, skel=None):
     shutil.copyfile(SOURCE / "sequpdate", updater)
     updater.chmod(0o755)
     # A relative link keeps both names identical without depending on a user's shell.
-    shortcut = system / "usr/bin/update"
-    if shortcut.exists() or shortcut.is_symlink():
-        if not shortcut.is_symlink() or shortcut.readlink() != Path("sequpdate"):
-            raise ValueError("Refusing to replace an existing update command: " + str(shortcut))
-    else:
-        shortcut.symlink_to("sequpdate")
+    for name in ("update", "SeqUpdate"):
+        shortcut = system / "usr/bin" / name
+        if shortcut.exists() or shortcut.is_symlink():
+            if not shortcut.is_symlink() or shortcut.readlink() != Path("sequpdate"):
+                raise ValueError("Refusing to replace an existing update command: " + str(shortcut))
+        else:
+            shortcut.symlink_to("sequpdate")
     desktop = system / "usr/share/applications/org.seqlinux.Terminal.desktop"
     desktop.parent.mkdir(parents=True, exist_ok=True)
     desktop.write_text("[Desktop Entry]\nType=Application\nName=Seq Terminal\n"

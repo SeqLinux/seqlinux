@@ -38,7 +38,7 @@ seq-terminal-help() {
         'Ctrl+Shift+T: tab    Ctrl+Shift+Enter: split    Ctrl+Shift+G: last output' \
         'mkcd DIRECTORY: create and enter    up [N]: go up    ll / la: list files' \
         'neofetch: show system information (Fastfetch backend)' \
-        'update / sequpdate: upgrade all packages from configured pacman repositories' \
+        'update: choose what to update    SeqUpdate / sequpdate: SeqLinux components only' \
         'Disable startup information: create ~/.config/seqlinux/terminal-no-fetch'
 }
 # Keep the familiar command available even without the legacy Neofetch package.
