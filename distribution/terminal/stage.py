@@ -31,6 +31,12 @@ def stage(system, skel=None):
                        "Comment=SeqLinux terminal with completion and searchable history\n"
                        "Exec=seq-terminal\nIcon=utilities-terminal\nTerminal=false\nCategories=System;TerminalEmulator;\n")
     if skel is not None:
+        stage_user_defaults(skel)
+
+
+def stage_user_defaults(skel):
+    """Stage user preferences separately from pacman-owned system files."""
+    if skel is not None:
         defaults = {
             ".bashrc": "# Personal overrides can follow this line.\nsource /usr/share/seqlinux/terminal/bashrc\n",
             ".inputrc": "$include /etc/inputrc\n$include /usr/share/seqlinux/terminal/inputrc\n",

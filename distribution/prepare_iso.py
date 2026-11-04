@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "terminal"))
-from stage import stage as stage_terminal
+from stage import stage_user_defaults
 sys.path.insert(0, str(Path(__file__).resolve().parent / "repository"))
 from staging import stage as stage_repository
 
@@ -83,7 +83,9 @@ def stage_branding(root, payload):
     copy(system, look + "/contents/defaults", source / "plasma-defaults")
     copy(system, look + "/contents/layouts/org.kde.plasma.desktop-layout.js", source / "seq-desktop-layout.js")
     common = payload / "common-skel"
-    stage_terminal(system, common)
+    # System terminal files are installed from the signed terminal package.
+    # Keeping them out of branding also preserves its symlink-free contract.
+    stage_user_defaults(common)
     # Preserve the laptop's presentation and editable per-user ASCII logo.
     fetch["logo"]["source"] = "~/.config/fastfetch/logo.txt"
     write(common, ".config/fastfetch/config.jsonc", json.dumps(fetch, indent=4) + "\n")

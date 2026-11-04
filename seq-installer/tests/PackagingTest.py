@@ -50,6 +50,13 @@ class PackagingTest(unittest.TestCase):
         self.assertTrue(list((payload / "repository/release").glob("seqlinux-terminal-*.pkg.tar.zst")))
         self.assertNotIn("seq-terminal", (self.root / "etc/seq-installer/terminal.bashrc").read_text())
 
+    def test_branding_payload_has_no_terminal_commands_or_symlinks(self):
+        system = self.root / "usr/share/seqlinux/installer-defaults/branding/system"
+        self.assertEqual([str(path) for path in system.rglob("*") if path.is_symlink()], [])
+        for name in ("Update", "update", "SeqUpdate", "sequpdate", "seq-terminal"):
+            self.assertFalse((system / "usr/bin" / name).exists(), name)
+        self.assertFalse((system / "usr/share/seqlinux/terminal").exists())
+
     def test_reject_host_cpu_requirement_and_build_machine_rpath(self):
         fixture = self.container / "fake-binary"
         with mock.patch.object(BUILDER.subprocess, "run", return_value=
