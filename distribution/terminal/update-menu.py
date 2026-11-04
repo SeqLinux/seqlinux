@@ -65,7 +65,7 @@ def seq_update():
         path.chmod(0o600)
         code = privileged(["--config", str(path), "-Sy", "--needed", *targets])
     if code:
-        print("SeqUpdate failed. If a system dependency is missing or too old, run a full system update first.\n"
+        print("SeqLinux component update failed. If a system dependency is missing or too old, run a full system update first.\n"
               "No automatic full upgrade or dependency-check bypass was attempted.", file=sys.stderr)
     return code
 
@@ -111,18 +111,17 @@ def menu():
             print("Choose 0, 1, 2, 3 or 4.")
 
 
-def main(arguments=None, name=None):
+def main(arguments=None):
     arguments = sys.argv[1:] if arguments is None else arguments
-    name = Path(sys.argv[0]).name if name is None else name
     if arguments in (["--help"], ["-h"]):
-        print("update: open the update menu.\nSeqUpdate / sequpdate: update SeqShell and installed SeqLinux components only.\n"
+        print("Update: open the update menu (update is also accepted).\nChoose full system, SeqLinux components, kernels or cached updates.\n"
               "Pacman asks for confirmation. No AUR/Flatpak updates. No automatic repository setup or migration.")
         return 0
     if arguments:
         print("Unsupported arguments. Use --help.", file=sys.stderr)
         return 2
     try:
-        return menu() if name == "update" else seq_update()
+        return menu()
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled.")
         return 130

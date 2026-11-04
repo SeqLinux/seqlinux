@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# Resolve installed resources relative to the launcher, for system and local installs.
+set -euo pipefail
+script_dir="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+exec /usr/bin/python3 "$script_dir/../share/seqlinux/terminal/update-menu.py" "$@"

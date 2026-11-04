@@ -1,10 +1,10 @@
 # Update commands
 
-`update` opens an English terminal menu: full system upgrade, SeqLinux components,
+`Update` (or lowercase `update`) opens an English terminal menu: full system upgrade, SeqLinux components,
 installed kernels / safe full upgrade, cached update list, and exit.
 
-`SeqUpdate` and `sequpdate` run only the SeqLinux component update. Both spellings
-are supported. SeqShell must already be installed as a pacman package and the
+There are no separate `SeqUpdate` or `sequpdate` commands. Choose option 2 for
+SeqLinux-only updates. SeqShell must already be installed as a pacman package and the
 SeqLinux repository must be configured and trusted. Home QML copies are not
 automatically migrated or overwritten.
 

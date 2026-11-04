@@ -3,6 +3,7 @@ import contextlib
 import importlib.machinery
 import importlib.util
 import io
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 import tempfile
@@ -10,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
-SCRIPT = ROOT / "distribution/terminal/sequpdate"
+SCRIPT = ROOT / "distribution/terminal/update-menu.py"
 loader = importlib.machinery.SourceFileLoader("seq_update_under_test", str(SCRIPT))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 updater = importlib.util.module_from_spec(spec)
@@ -27,20 +28,24 @@ class UpdateCommandTest(unittest.TestCase):
         self.addCleanup(self.stdout.__exit__, None, None, None)
         self.addCleanup(self.stderr.__exit__, None, None, None)
 
+    def component_update(self):
+        with patch('builtins.input', return_value='2'):
+            return updater.main([])
+
     def test_update_opens_menu_and_exit_has_no_side_effect(self):
         with patch('builtins.input', return_value='0'), patch.object(updater, 'privileged') as command:
-            self.assertEqual(updater.main([], 'update'), 0)
+            self.assertEqual(updater.main([]), 0)
             command.assert_not_called()
 
     def test_all_means_full_upgrade_and_preserves_failure(self):
         with patch('builtins.input', return_value='1'), patch.object(updater, 'privileged', return_value=43) as command:
-            self.assertEqual(updater.main([], 'update'), 43)
+            self.assertEqual(updater.main([]), 43)
             command.assert_called_once_with(['-Syu'])
 
     def test_help_and_arguments_never_update(self):
         with patch.object(updater, 'privileged') as command:
-            self.assertEqual(updater.main(['--help'], 'SeqUpdate'), 0)
-            self.assertEqual(updater.main(['--noconfirm'], 'update'), 2)
+            self.assertEqual(updater.main(['--help']), 0)
+            self.assertEqual(updater.main(['--noconfirm']), 2)
             command.assert_not_called()
 
     def test_expanded_config_includes_only_seq_and_requires_signatures(self):
@@ -61,7 +66,7 @@ class UpdateCommandTest(unittest.TestCase):
                 updater.seq_config(config)
 
     def test_seq_updates_only_installed_components_and_never_official_repositories(self):
-        for name in ('SeqUpdate', 'sequpdate'):
+        for _ in range(2):
             captured = {}
             def transaction(arguments):
                 captured['arguments'] = arguments
@@ -71,35 +76,35 @@ class UpdateCommandTest(unittest.TestCase):
                 return 0
             with patch.object(updater, 'read_command', side_effect=['seqshell\nseqlinux-keyring\nlinux\nglibc\n', CONFIG]), \
                     patch.object(updater, 'privileged', side_effect=transaction):
-                self.assertEqual(updater.main([], name), 0)
+                self.assertEqual(self.component_update(), 0)
             self.assertEqual(captured['arguments'][2:], ['-Sy', '--needed', 'seqlinux/seqshell', 'seqlinux/seqlinux-keyring'])
             self.assertNotIn('[core]', captured['config'])
             self.assertFalse(captured['path'].exists())
 
     def test_home_qml_installation_is_not_silently_overwritten(self):
         with patch.object(updater, 'read_command', return_value='linux\n'), patch.object(updater, 'privileged') as command:
-            self.assertEqual(updater.main([], 'SeqUpdate'), 1)
+            self.assertEqual(self.component_update(), 1)
             command.assert_not_called()
 
     def test_missing_dependency_does_not_trigger_full_upgrade(self):
         with patch.object(updater, 'read_command', side_effect=['seqshell\n', CONFIG]), \
                 patch.object(updater, 'privileged', return_value=1) as command:
-            self.assertEqual(updater.main([], 'SeqUpdate'), 1)
+            self.assertEqual(self.component_update(), 1)
             self.assertEqual(command.call_count, 1)
             self.assertNotIn('-Syu', command.call_args.args[0])
 
     def test_kernel_full_upgrade_requires_explicit_confirmation(self):
         with patch.object(Path, 'glob', return_value=[]), patch.object(updater, 'privileged', return_value=0) as command:
             with patch('builtins.input', side_effect=['3', 'n']):
-                self.assertEqual(updater.main([], 'update'), 0)
+                self.assertEqual(updater.main([]), 0)
                 command.assert_not_called()
             with patch('builtins.input', side_effect=['3', 'yes']):
-                self.assertEqual(updater.main([], 'update'), 0)
+                self.assertEqual(updater.main([]), 0)
                 command.assert_called_once_with(['-Syu'])
 
     def test_cancel_and_eof_do_not_update(self):
         with patch('builtins.input', side_effect=EOFError), patch.object(updater, 'privileged') as command:
-            self.assertEqual(updater.main([], 'update'), 130)
+            self.assertEqual(updater.main([]), 130)
             command.assert_not_called()
 
     def test_privilege_elevates_fixed_pacman_only(self):
@@ -109,7 +114,7 @@ class UpdateCommandTest(unittest.TestCase):
                 self.assertEqual(updater.privileged(['-Syu']), 43)
                 command.assert_called_once_with(expected)
 
-    def test_package_stages_three_names_and_is_repeatable(self):
+    def test_package_has_one_menu_and_no_old_commands(self):
         spec = importlib.util.spec_from_file_location('terminal_stage_update_test', ROOT / 'distribution/terminal/stage.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
@@ -117,9 +122,16 @@ class UpdateCommandTest(unittest.TestCase):
             system = Path(temporary)
             module.stage(system)
             module.stage(system)
-            self.assertEqual((system / 'usr/bin/sequpdate').read_bytes(), SCRIPT.read_bytes())
-            for name in ('SeqUpdate', 'update'):
-                self.assertEqual((system / 'usr/bin' / name).readlink(), Path('sequpdate'))
+            self.assertEqual((system / 'usr/share/seqlinux/terminal/update-menu.py').read_bytes(), SCRIPT.read_bytes())
+            self.assertTrue((system / 'usr/bin/Update').is_file())
+            self.assertFalse((system / 'usr/bin/SeqUpdate').exists())
+            self.assertFalse((system / 'usr/bin/sequpdate').exists())
+            for name in ('update',):
+                self.assertEqual((system / 'usr/bin' / name).readlink(), Path('Update'))
+            for name in ('Update', 'update'):
+                result = subprocess.run([str(system / 'usr/bin' / name)], input='0\n', capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('SeqLinux Updates', result.stdout)
 
 
 if __name__ == '__main__':
