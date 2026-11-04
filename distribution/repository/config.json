@@ -2,6 +2,6 @@
   "name": "seqlinux",
   "server": "http://192.168.0.60/stable",
   "fingerprint": "1CEDCDB3B0DC32783DF0AA79D3C1BD5DE1D4C195",
-  "snapshot": "pacman-2026.10.25-r1",
+  "snapshot": "pacman-2026.11.04-r2",
   "scope": "LAN only: 192.168.0.0/24"
 }
