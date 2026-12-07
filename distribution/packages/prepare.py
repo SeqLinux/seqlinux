@@ -69,6 +69,7 @@ def prepare(destination, pkgrel=3):
     copy(assets / "assets/logo.txt", brand / "usr/share/seqlinux/branding/logo.txt")
     copy(assets / "assets/logo.svg", brand / "usr/share/icons/hicolor/scalable/apps/seqlinux.svg")
     copy(assets / "assets/wallpaper.png", brand / "usr/share/backgrounds/seqlinux/default.png")
+    tree(assets / "assets/wallpapers", brand / "usr/share/backgrounds/seqlinux")
     tree(assets / "sddm/seqlinux", brand / "usr/share/sddm/themes/seqlinux")
     release = json.loads((assets / "release.json").read_text())
     # This package deliberately does not own os-release or the installer's old
