@@ -13,6 +13,12 @@ DENIED_PARTS = {".ssh", ".gnupg", ".aws", ".codex", ".agents", "__pycache__", "C
 DENIED_SUFFIXES = {".pyc", ".pyo", ".iso", ".raw", ".qcow2", ".vdi", ".vmdk", ".pem", ".key",
                    ".p12", ".pfx", ".kdbx", ".gpg", ".log", ".err", ".bak"}
 PUBLIC_KEY = "distribution/repository/seqlinux-release.asc"
+LARGE_WALLPAPERS = {
+    "distribution/branding/assets/wallpapers/Minimalism/BlackMinimalism.png",
+    "distribution/branding/assets/wallpapers/Minimalism/WhiteMinimalism.png",
+    "distribution/branding/assets/wallpapers/Nature/Nature1.png",
+    "distribution/branding/assets/wallpapers/Nature/Nature2.png",
+}
 RULES = {
     "private-key-block": re.compile(rb"(?m)^-----BEGIN (?:OPENSSH |RSA |EC |DSA |PGP )?PRIVATE KEY(?: BLOCK)?-----"),
     "github-token": re.compile(rb"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b"),
@@ -49,7 +55,10 @@ def audit(candidates, staged=False):
                               capture_output=True).stdout if staged else path.read_bytes())
         count += 1
         total += len(raw)
-        if len(raw) > 10 * 1024 * 1024:
+        size_limit_mib = 10
+        if name in LARGE_WALLPAPERS and raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            size_limit_mib = 25
+        if len(raw) > size_limit_mib * 1024 * 1024:
             findings.append({"path": name, "rule": "unexpected-large-file"})
         if path.suffix in (".png", ".jpg", ".jpeg"):
             continue
