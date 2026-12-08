@@ -114,6 +114,18 @@ Supported NVIDIA devices receive the driver packages, DRM modeset/fbdev and earl
 KMS configuration; non-NVIDIA systems receive no NVIDIA target configuration.
 Unknown/legacy NVIDIA IDs are refused rather than guessed. The baseline installer
 CPU requirement remains x86-64; physical NVIDIA display/suspend testing is separate.
+### GeForce 940MX development image
+
+Pass `--legacy-nvidia-release /path/to/signed-snapshot` to `prepare_iso.py`
+to build the variant for PCI ID `10de:134d`. Use the verified
+`seqlinux-legacy-development` snapshot from the November build or its original
+signed archive directory. The option checks the pinned public key, signatures
+and checksums before staging the files. Keep driver archives out of Git.
+The disposable build environment's pacman keyring must trust that same public
+key before running mkarchiso. Leave signature checks enabled. Use a matching
+stock Arch kernel and headers and verify DKMS in the booted image and target.
+Without the option, the stock NVIDIA driver path remains the default.
+
 Reference: [NVIDIA's supported GPU list](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/615.71.09/README.md)
 and [Hyprland NVIDIA setup](https://wiki.hypr.land/Nvidia/).
 

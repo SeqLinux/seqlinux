@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "terminal"))
 from stage import stage_user_defaults
 sys.path.insert(0, str(Path(__file__).resolve().parent / "repository"))
 from staging import stage as stage_repository
+import legacy_driver
 
 REPO = Path(__file__).resolve().parents[1]
 RELENG = Path("/usr/share/archiso/configs/releng")
@@ -103,7 +104,7 @@ def stage_branding(root, payload):
     copy(root, "root/customize_airootfs.sh", source / "customize-live.sh", True)
 
 
-def prepare(destination, binary, shared_cache=None, repository_release=None):
+def prepare(destination, binary, shared_cache=None, repository_release=None, legacy_release=None):
     if destination.exists():
         raise ValueError("Use a new output directory; existing build trees are never overwritten.")
     if not binary.is_file():
@@ -225,6 +226,9 @@ def prepare(destination, binary, shared_cache=None, repository_release=None):
     repository_config = json.loads((REPO / "distribution/repository/config.json").read_text())
     snapshot = repository_release or REPO / "outputs" / repository_config["snapshot"]
     stage_repository(root, payload, snapshot)
+    if legacy_release is not None:
+        legacy_driver.stage(root, profile, legacy_release)
+
     # Removed home copies no longer need ArchISO permission overrides.
     definition = (profile / "profiledef.sh").read_text().splitlines()
     write(profile, "profiledef.sh", "\n".join(line for line in definition
@@ -249,5 +253,8 @@ if __name__ == "__main__":
     parser.add_argument("--cache", type=Path, help="Reuse a private cache inside the project's work directory")
     parser.add_argument("--repository-release", type=Path,
                         help="Signed public release snapshot; defaults to the pinned release in outputs/")
+    parser.add_argument("--legacy-nvidia-release", type=Path,
+                        help="Use the reviewed signed NVIDIA 580xx snapshot for a GeForce 940MX development ISO")
     args = parser.parse_args()
-    print(prepare(args.destination.resolve(), args.binary.resolve(), args.cache, args.repository_release))
+    print(prepare(args.destination.resolve(), args.binary.resolve(), args.cache, args.repository_release,
+                  args.legacy_nvidia_release))

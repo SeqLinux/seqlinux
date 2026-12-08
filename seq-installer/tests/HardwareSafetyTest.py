@@ -4,11 +4,14 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 from policy import Disk, GIB, Refused, eligible_disk, environment_errors, confirm_erasure, partition_path, archinstall_config
+import graphics
+import legacy_driver
 from host import disk_layout, protected_devices, inspect
 from partitioning import plan
 from EnginePolicyTest import choices
@@ -31,6 +34,21 @@ class HardwareSafetyTest(unittest.TestCase):
             self.assertEqual(environment_errors({**self.facts, "virtualization": virtualization}), [])
         for key, value in (("uefi", False), ("live", False), ("secureBoot", True), ("architecture", "aarch64")):
             self.assertTrue(environment_errors({**self.facts, key: value}))
+
+    def test_940mx_requires_the_legacy_image(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            gpu = root / "pci" / "0000:02:00.0"
+            gpu.mkdir(parents=True)
+            for name, value in {"class": "0x030200", "vendor": "0x10de", "device": "0x134d"}.items():
+                (gpu / name).write_text(value)
+            with patch.object(legacy_driver, "LIVE", root / "legacy"):
+                with self.assertRaises(Refused):
+                    graphics.detect(gpu.parent)
+                legacy_driver.LIVE.mkdir()
+                result = graphics.detect(gpu.parent)
+                self.assertEqual(result["driver"], "nvidia-580xx")
+                self.assertIn("nvidia-580xx-dkms=580.196.07-1", graphics.packages(result))
 
     def test_existing_unmounted_windows_partitions_are_eligible_for_explicit_erasure(self):
         self.assertTrue(eligible_disk(self.node, self.sys_path))

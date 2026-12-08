@@ -19,6 +19,7 @@ import free_space
 import graphics
 import windows_boot
 import repository
+import legacy_driver
 
 TARGET = Path("/mnt/seq-install")
 PAYLOAD = Path("/usr/share/seqlinux/installer-defaults")
@@ -161,6 +162,11 @@ def install(request, emit):
                 saved_table = workspace / "partition-table-before.json"
                 saved_table.write_text(disk.storage + "\n")
                 saved_table.chmod(0o600)
+            if gpu["driver"] == "nvidia-580xx":
+                try:
+                    legacy_driver.verify()
+                except (ValueError, OSError, subprocess.CalledProcessError) as error:
+                    raise Refused("The signed NVIDIA 580xx repository could not be verified. No disk writes started.") from error
             checked(["/usr/bin/pacman", "-Sy", "--noconfirm"], log)
             checked(["/usr/bin/pacman", "-Sp", "--noconfirm", *config["packages"]], log)
             # Hash only inside the authorized worker. No plaintext file or argv.
@@ -202,6 +208,8 @@ def install(request, emit):
             if preserve:
                 free_space.verify_preserved(disk, layout, command)
             account(TARGET, choices["username"])
+            if gpu["driver"] == "nvidia-580xx":
+                legacy_driver.install_target(TARGET, checked, log)
             emit({"event": "stage", "stage": 2, "message": "Applying SeqLinux desktop defaults…"})
             repository.install(TARGET, PAYLOAD, choices["desktop"], checked, log)
             apply_defaults(TARGET, PAYLOAD, choices)
@@ -210,6 +218,8 @@ def install(request, emit):
                 windows_boot.configure(TARGET, windows, write)
             checked(["/usr/bin/arch-chroot", str(TARGET), "visudo", "-c"], log)
             checked(["/usr/bin/arch-chroot", str(TARGET), "mkinitcpio", "-P"], log)
+            if gpu["driver"] == "nvidia-580xx":
+                legacy_driver.verify_target(TARGET, command)
             finalize(TARGET, choices["bootloader"], checked, log)
             emit({"event": "stage", "stage": 3, "message": "Verifying the installed system…"})
             verify_boot(TARGET, choices["bootloader"])

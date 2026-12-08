@@ -1,0 +1,20 @@
+{
+  "scope": "local-development",
+  "version": "580.196.07",
+  "fingerprint": "E8303A70099409C1A3105C516EFBB4D7B00EA5EA",
+  "sourceCommit": "0b45a07013d6cc1d19dbf61c110f9b97d6fc429b",
+  "files": {
+    "nvidia-580xx-dkms-580.196.07-1-x86_64.pkg.tar.zst": "314255b1ade32cd57b49916167c1f44fb5993f4f8b1530ac096f68951f5c2c00",
+    "nvidia-580xx-dkms-580.196.07-1-x86_64.pkg.tar.zst.sig": "ae8f412d8ac768dcf18d90a70affc909b0d10599662091cf19a4571dd909c728",
+    "nvidia-580xx-utils-580.196.07-1-x86_64.pkg.tar.zst": "1ca84b7018ff2b199295872adcebf183b6594f4b13cf2f15b21d69a1c566e2b9",
+    "nvidia-580xx-utils-580.196.07-1-x86_64.pkg.tar.zst.sig": "37fbb64603a2dbd5a774f8fde6435d52d5384f466731e72818bbcfa4ed4825e1",
+    "seqlinux-legacy-development.db": "1d2be29b88d09cf752472282ed281814a82f482ed90d45f70aaae3fa3db121fb",
+    "seqlinux-legacy-development.db.sig": "c16862c3ae7363dcb05c893340e277f4b4c511865bbe0466715bfd47bbd22b64",
+    "seqlinux-legacy-development.db.tar.gz": "1d2be29b88d09cf752472282ed281814a82f482ed90d45f70aaae3fa3db121fb",
+    "seqlinux-legacy-development.db.tar.gz.sig": "c16862c3ae7363dcb05c893340e277f4b4c511865bbe0466715bfd47bbd22b64",
+    "seqlinux-legacy-development.files": "ab984a8c067eba6b9bc32453aa047e59d2614aea32a0038f2c665c8b331b7bbc",
+    "seqlinux-legacy-development.files.sig": "d2a77acb6589853d229fb4c1b4c8401c19886cce70ab0ca52a39c09c896330db",
+    "seqlinux-legacy-development.files.tar.gz": "ab984a8c067eba6b9bc32453aa047e59d2614aea32a0038f2c665c8b331b7bbc",
+    "seqlinux-legacy-development.files.tar.gz.sig": "d2a77acb6589853d229fb4c1b4c8401c19886cce70ab0ca52a39c09c896330db"
+  }
+}
