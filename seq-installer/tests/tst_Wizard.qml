@@ -51,7 +51,7 @@ Item {
             grabImage(app.contentItem).save("/tmp/seq-installer-qa/" + name + ".png")
         }
         function test_01_concept_palette_and_all_pages_render() {
-            compare(app.color.toString(), "#090e18")
+            compare(app.color.toString(), "#101715")
             const names = ["welcome", "language", "location", "keyboard", "mode", "disk", "desktop", "user", "summary",
                            "progress", "finish"]
             for (let index = 0; index < names.length; index++) {

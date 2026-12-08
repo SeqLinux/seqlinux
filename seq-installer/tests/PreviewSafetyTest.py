@@ -32,12 +32,17 @@ class PreviewSafetyTest(unittest.TestCase):
         self.assertIn('exec /usr/lib/qt6/bin/qml "$installer_dir/Main.qml"', launcher)
         self.assertNotRegex(launcher, r"(?m)^\s*(?:sudo|pkexec|pacstrap|mkfs|parted|sfdisk)\b")
 
-    def test_all_assets_are_local_svg(self):
-        assets = list((ROOT / "assets").iterdir())
-        self.assertTrue(assets)
-        for asset in assets:
-            self.assertEqual(asset.suffix, ".svg")
-            self.assertNotRegex(asset.read_text(), r'(?:href|xlink:href)=[\'\"]https?://')
+    def test_assets_are_local(self):
+        assets = ROOT / "assets"
+        for asset in assets.iterdir():
+            self.assertTrue(asset.is_file())
+            self.assertFalse(asset.is_symlink())
+            if asset.name == "misty-valleys.png":
+                self.assertEqual(asset.read_bytes()[:8], bytes.fromhex("89504e470d0a1a0a"))
+            else:
+                self.assertEqual(asset.suffix, ".svg")
+                self.assertNotRegex(asset.read_text(), r"""(?:href|xlink:href)=['"]https?://""")
+        self.assertTrue((assets / "misty-valleys.png").is_file())
 
 
 if __name__ == "__main__":
