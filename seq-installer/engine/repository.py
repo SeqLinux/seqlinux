@@ -96,11 +96,10 @@ def install(root, payload, desktop, checked, log):
     checked(["/usr/bin/pacman", "--root", str(root), "--gpgdir", "/etc/pacman.d/gnupg",
              "-U", "--noconfirm", *[str(cache / archives[name].name) for name in names]], log)
     checked(["/usr/bin/arch-chroot", str(root), "pacman-key", "--populate", "archlinux", "seqlinux"], log)
-    # Activate the channel only after offline installation. An unreachable LAN
-    # repository must not prevent installing the ISO on another network.
+    # Install from the verified bundled snapshot before enabling updates.
     destination = root / "etc/pacman.d/seqlinux.conf"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text("# SeqLinux signed packages; currently available on the home LAN only.\n"
+    destination.write_text("# SeqLinux signed packages.\n"
                            "[seqlinux]\nSigLevel = Required TrustedOnly\nServer = " + config["server"] + "\n")
     pacman = root / "etc/pacman.conf"
     text = pacman.read_text()

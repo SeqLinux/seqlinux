@@ -88,10 +88,10 @@ for package preparation, signing, publication, and existing-install migration.
 Follow [distribution/README.md](distribution/README.md) for the stock-Arch
 installer build, ISO preparation, and disposable VM checks.
 
-The current repository endpoint in the distribution config is a home-LAN server,
-not a public download service. Do not disable signature checking to work around
-network reachability. An ISO is an installation image; installed systems update
-through signed pacman packages.
+New installations use the public HTTPS testing channel for signed SeqLinux
+packages. The installer uses a pinned, signed package snapshot for its initial
+SeqLinux package transaction. Keep signature checking enabled when updating
+installed systems with pacman.
 
 ## Publication and licensing
 

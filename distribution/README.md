@@ -291,16 +291,15 @@ no home QML/service copies to shadow future package updates.
 Installed systems include `/etc/pacman.d/seqlinux.conf` from `/etc/pacman.conf`,
 with `SigLevel = Required TrustedOnly` (database and packages). Normal full
 `pacman -Syu` updates both official Arch packages and SeqLinux components. The
-initial offline Seq package transaction does not contact the LAN repository;
+initial offline Seq package transaction does not contact the SeqLinux update server;
 official dependencies still need internet. Existing installed systems are not
 migrated by rebuilding an ISO; see `packages/README.ru.md` for the explicit
 backup/adoption/user migration procedure.
 
-**Current repository scope is LAN-only:** `http://192.168.0.60/stable`, served
-only to `192.168.0.0/24`. Updates outside that LAN will fail until a reachable
-repository is configured. A public HTTPS domain/server and license review are
-still required before sharing this as a public distribution. Do not disable
-signature checking or add optimized third-party repositories to work around it.
+New installations use the public SeqLinux testing channel at
+`https://packages.seqlinux.workers.dev/testing/`. Keep database and package
+signature checks enabled. The ISO still installs its pinned SeqLinux packages
+from the bundled snapshot. Review artwork licenses before publishing an ISO.
 
 Engine reference: [Arch Linux archinstall](https://github.com/archlinux/archinstall).
 The adapter was checked against the signed 4.5-1 package, not legacy web examples.
