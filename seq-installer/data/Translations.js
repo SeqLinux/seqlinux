@@ -19,6 +19,8 @@ function translate(language, english, russian) {
 }
 
 var messages = {
+    "Install SeqLinux": {de: "SeqLinux installieren", fr: "Installer SeqLinux", es: "Instalar SeqLinux", et: "Paigalda SeqLinux"},
+    "Choose your language, keyboard, disk and desktop.": {de: "Wähle Sprache, Tastatur, Laufwerk und Desktop.", fr: "Choisissez votre langue, votre clavier, votre disque et votre environnement de bureau.", es: "Elige el idioma, el teclado, el disco y el escritorio.", et: "Vali keel, klaviatuur, ketas ja töölaud."},
     "Keep existing partitions / Windows": {de: "Partitionen / Windows behalten", fr: "Conserver les partitions / Windows", es: "Conservar particiones / Windows", et: "Säilita partitsioonid / Windows"},
     "Install only in unallocated space. No resizing or formatting of existing partitions.": {de: "Nur in nicht zugeordnetem Speicher installieren. Bestehende Partitionen werden weder verkleinert noch formatiert.", fr: "Installer uniquement dans l’espace non alloué, sans redimensionner ni formater les partitions existantes.", es: "Instalar solo en espacio sin asignar, sin redimensionar ni formatear las particiones existentes.", et: "Paigalda ainult eraldamata ruumi. Olemasolevaid partitsioone ei muudeta ega vormindata."},
     "Erase entire disk — automatic layout": {de: "Gesamte Festplatte löschen — automatisch", fr: "Effacer tout le disque — automatique", es: "Borrar todo el disco — automático", et: "Kustuta kogu ketas — automaatselt"},

@@ -6,9 +6,9 @@ Rectangle {
     property string text: ""
     property bool warning: false
     implicitHeight: message.implicitHeight + 26
-    color: warning ? "#221f24" : "#131e33"
+    color: warning ? "#2a231b" : InstallerTheme.surface
     radius: 8
-    border.color: warning ? "#514334" : "#2a3b62"
+    border.color: warning ? "#685038" : InstallerTheme.border
     Text {
         id: message
         anchors.fill: parent

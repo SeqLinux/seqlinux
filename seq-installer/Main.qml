@@ -78,28 +78,30 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
         Rectangle {
-            Layout.preferredWidth: 205
+            Layout.preferredWidth: 216
             Layout.fillHeight: true
             color: InstallerTheme.sidebar
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 17
                 spacing: window.height < 680 ? 4 : 7
-                Text {
+                RowLayout {
                     Layout.topMargin: 12
-                    Layout.leftMargin: 10
-                    text: "Seq<span style='color:#9390ff'>Linux</span>"
-                    textFormat: Text.RichText
-                    color: InstallerTheme.text
-                    font.family: InstallerTheme.font
-                    font.pixelSize: 28
-                    font.weight: Font.DemiBold
-                }
-                Text {
-                    Layout.leftMargin: 10
-                    text: "Simple. Powerful. Yours."
-                    color: InstallerTheme.subtle
-                    font.pixelSize: 10
+                    Layout.leftMargin: 8
+                    spacing: 9
+                    Image {
+                        Layout.preferredWidth: 29
+                        Layout.preferredHeight: 29
+                        source: "assets/seqlinux-mark.svg"
+                        fillMode: Image.PreserveAspectFit
+                    }
+                    Text {
+                        text: "SeqLinux"
+                        color: InstallerTheme.text
+                        font.family: InstallerTheme.font
+                        font.pixelSize: 24
+                        font.weight: Font.DemiBold
+                    }
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -121,7 +123,9 @@ ApplicationWindow {
                         Accessible.name: modelData.title
                         onClicked: flow.visit(index)
                         background: Rectangle {
-                            radius: 6
+                            radius: InstallerTheme.radius
+                            border.color: navigation.activeFocus ? InstallerTheme.accent
+                                                                  : navigation.index === flow.step ? InstallerTheme.border : "transparent"
                             color: navigation.index === flow.step ? InstallerTheme.selected :
                                                                     navigation.hovered
                                                                     ? InstallerTheme.surface : "transparent"
@@ -134,15 +138,15 @@ ApplicationWindow {
                                 implicitHeight: 19
                                 radius: 10
                                 color: navigation.index === flow.step ? InstallerTheme.primary : "transparent"
-                                border.color: navigation.index < flow.step ? "#58637f" : navigation.index
+                                border.color: navigation.index < flow.step ? InstallerTheme.subtle : navigation.index
                                                                              === flow.step
                                                                              ? InstallerTheme.accent :
                                                                                InstallerTheme.border
                                 Text {
                                     anchors.centerIn: parent
                                     text: navigation.index < flow.step ? "✓" : navigation.index + 1
-                                    color: navigation.index <= flow.step ? InstallerTheme.text :
-                                                                           InstallerTheme.subtle
+                                    color: navigation.index === flow.step ? InstallerTheme.primaryText
+                                           : InstallerTheme.subtle
                                     font.pixelSize: 9
                                 }
                             }
@@ -153,7 +157,8 @@ ApplicationWindow {
                                                                         navigation.index < flow.step
                                                                         ? InstallerTheme.muted :
                                                                           InstallerTheme.subtle
-                                font.pixelSize: 11
+                                font.pixelSize: 12
+                                font.weight: navigation.index === flow.step ? Font.DemiBold : Font.Normal
                                 elide: Text.ElideRight
                             }
                         }
@@ -161,13 +166,6 @@ ApplicationWindow {
                 }
                 Item {
                     Layout.fillHeight: true
-                }
-                Text {
-                    Layout.leftMargin: 10
-                    text: "SEQ INSTALLER"
-                    color: InstallerTheme.subtle
-                    font.pixelSize: 9
-                    font.letterSpacing: 1.5
                 }
                 Text {
                     Layout.leftMargin: 10
@@ -190,12 +188,8 @@ ApplicationWindow {
             spacing: 18
             RowLayout {
                 Layout.fillWidth: true
-                Text {
+                Item {
                     Layout.fillWidth: true
-                    text: flow.t("YOUR NEXT CHAPTER", "ВАША НОВАЯ СИСТЕМА")
-                    color: InstallerTheme.subtle
-                    font.pixelSize: 10
-                    font.letterSpacing: 1.5
                 }
                 ActionButton {
                     objectName: "diagnostics-button"
@@ -215,13 +209,13 @@ ApplicationWindow {
                     implicitWidth: badge.implicitWidth + 20
                     implicitHeight: 25
                     radius: 12
-                    color: "#25202a"
-                    border.color: "#51414d"
+                    color: InstallerTheme.surface
+                    border.color: InstallerTheme.border
                     Text {
                         id: badge
                         anchors.centerIn: parent
                         text: flow.t("PREVIEW · NO DISK ACCESS", "ПРОТОТИП · БЕЗ ДОСТУПА К ДИСКАМ")
-                        color: InstallerTheme.warning
+                        color: InstallerTheme.accent
                         font.pixelSize: 9
                     }
                 }

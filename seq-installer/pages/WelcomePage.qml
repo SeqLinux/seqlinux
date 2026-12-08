@@ -5,66 +5,98 @@ import "../theme"
 
 PageFrame {
     id: root
-    title: controller.t("A fresh start. Your way.", "Новое начало. По-твоему.")
-    subtitle: !controller.isPreview
-              ? controller.t("Welcome to SeqLinux. Let’s make it yours.", "Добро пожаловать в SeqLinux. Настроим систему под вас.") :
-                controller.t("Welcome to the SeqLinux installation preview.",
-                             "Добро пожаловать в прототип установщика SeqLinux.")
-    Rectangle {
+    title: controller.t("Install SeqLinux", "Установка SeqLinux")
+    subtitle: controller.t("Choose your language, keyboard, disk and desktop.",
+                           "Выберите язык, раскладку, диск и рабочий стол.")
+    Item {
+        id: banner
         Layout.fillWidth: true
-        Layout.preferredHeight: 235
-        radius: 12
-        color: InstallerTheme.surface
+        Layout.preferredHeight: Math.max(175, Math.round(width / 3.2))
+        readonly property real corner: 15
         clip: true
         Image {
             anchors.fill: parent
-            source: "../assets/landscape.svg"
+            source: "../assets/misty-valleys.png"
             fillMode: Image.PreserveAspectCrop
+            verticalAlignment: Image.AlignBottom
         }
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: "#0a090e18"
-                }
-                GradientStop {
-                    position: 1
-                    color: "#dd090e18"
-                }
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "#b00a1412" }
+                GradientStop { position: 0.62; color: "#400a1412" }
+                GradientStop { position: 1; color: "#000a1412" }
             }
         }
-        Column {
+        RowLayout {
             anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            anchors.margins: 25
-            spacing: 7
-            Text {
-                text: "Seq<span style='color:#a49aff'>Linux</span>"
-                textFormat: Text.RichText
-                font.family: InstallerTheme.font
-                font.pixelSize: 44
-                font.weight: Font.DemiBold
-                color: InstallerTheme.text
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Math.max(24, banner.width * 0.064)
+            anchors.rightMargin: 20
+            anchors.verticalCenterOffset: -banner.height * 0.08
+            spacing: Math.max(20, banner.width * 0.039)
+            Image {
+                Layout.preferredWidth: Math.min(110, banner.width * 0.12)
+                Layout.preferredHeight: Layout.preferredWidth
+                source: "../assets/seqlinux-mark.svg"
+                sourceSize: Qt.size(384, 384)
+                fillMode: Image.PreserveAspectFit
             }
-            Text {
-                text: "Simple. Powerful. Yours."
-                font.family: InstallerTheme.font
-                font.pixelSize: 13
-                color: "#ccd2ea"
+            Rectangle {
+                implicitWidth: 1
+                implicitHeight: Math.min(92, banner.height * 0.48)
+                color: InstallerTheme.heroDivider
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 9
+                Text {
+                    text: "SeqLinux"
+                    color: InstallerTheme.text
+                    font.family: InstallerTheme.font
+                    font.pixelSize: banner.width < 630 ? 32 : 43
+                    font.weight: Font.Medium
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "SIMPLE <font color='" + InstallerTheme.accent + "'>•</font> POWERFUL <font color='"
+                          + InstallerTheme.accent + "'>•</font> YOURS"
+                    textFormat: Text.StyledText
+                    color: InstallerTheme.text
+                    font.family: InstallerTheme.font
+                    font.pixelSize: banner.width < 630 ? 10 : 12
+                    font.letterSpacing: banner.width < 630 ? 1.4 : 2.8
+                    wrapMode: Text.WordWrap
+                }
             }
         }
-    }
-    Text {
-        Layout.fillWidth: true
-        text: root.controller.t(
-                  "Make yourself at home. We’ll walk through your language, keyboard, desktop and account — one clear step at a time.",
-                  "Настройте язык, клавиатуру, рабочий стол и учётную запись — шаг за шагом, без терминала.")
-        color: InstallerTheme.muted
-        font.family: InstallerTheme.font
-        font.pixelSize: 13
-        wrapMode: Text.Wrap
-        lineHeight: 1.4
+        Canvas {
+            anchors.fill: parent
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.reset()
+                ctx.fillStyle = InstallerTheme.background
+                ctx.fillRect(0, 0, width, height)
+                ctx.globalCompositeOperation = "destination-out"
+                const r = banner.corner
+                ctx.beginPath()
+                ctx.moveTo(r, 0)
+                ctx.arcTo(width, 0, width, height, r)
+                ctx.arcTo(width, height, 0, height, r)
+                ctx.arcTo(0, height, 0, 0, r)
+                ctx.arcTo(0, 0, width, 0, r)
+                ctx.closePath()
+                ctx.fill()
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: banner.corner
+            color: "transparent"
+            border.color: InstallerTheme.heroDivider
+        }
     }
     Notice {
         Layout.fillWidth: true
