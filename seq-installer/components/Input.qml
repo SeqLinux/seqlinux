@@ -15,8 +15,8 @@ TextField {
     rightPadding: 13
     selectByMouse: true
     background: Rectangle {
-        radius: 7
-        color: "#101826"
+        radius: InstallerTheme.radius
+        color: root.activeFocus ? InstallerTheme.selected : InstallerTheme.surface
         border.color: root.activeFocus ? InstallerTheme.accent : InstallerTheme.border
         border.width: 1
     }

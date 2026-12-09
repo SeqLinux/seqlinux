@@ -95,7 +95,7 @@ PageFrame {
         visible: root.keys.length > 0
         Layout.fillWidth: true
         Layout.preferredHeight: 157
-        color: "#0d1523"
+        color: InstallerTheme.background
         radius: 10
         border.color: InstallerTheme.border
         Column {

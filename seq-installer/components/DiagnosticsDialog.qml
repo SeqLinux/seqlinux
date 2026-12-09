@@ -42,6 +42,8 @@ Dialog {
                 wrapMode: TextEdit.Wrap
                 text: root.backend ? root.backend.text : ""
                 color: InstallerTheme.text
+                selectionColor: InstallerTheme.selected
+                selectedTextColor: InstallerTheme.text
                 font.family: "monospace"
                 font.pixelSize: 12
                 background: Rectangle { color: InstallerTheme.surface; radius: 6 }
