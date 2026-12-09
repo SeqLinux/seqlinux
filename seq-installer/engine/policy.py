@@ -112,6 +112,26 @@ def environment_errors(facts):
     return errors
 
 
+DESKTOP_NAMES = {
+    "seq": "Seq Desktop",
+    "hyprland": "Hyprland (Minimal)",
+    "plasma": "KDE Plasma",
+    "gnome": "GNOME",
+}
+LEGACY_DESKTOPS = {"both": ["seq", "plasma"], "hyprland-plasma": ["hyprland", "plasma"]}
+
+
+def desktop_profiles(value):
+    if isinstance(value, str):
+        value = LEGACY_DESKTOPS.get(value, [value])
+    if (not isinstance(value, list)
+            or any(not isinstance(item, str) or item not in DESKTOP_NAMES for item in value)
+            or len(value) != len(set(value))
+            or {"seq", "hyprland"} <= set(value)):
+        raise Refused("Choose supported desktop environments and only one Hyprland profile.")
+    return tuple(name for name in DESKTOP_NAMES if name in value)
+
+
 def validate_choices(value, timezone_ids, keyboard_ids):
     if not isinstance(value, dict):
         raise Refused("Invalid installation choices.")
@@ -119,7 +139,7 @@ def validate_choices(value, timezone_ids, keyboard_ids):
                 "hostname", "automaticLogin", "confirmed", "bootloader", "installationMode", "partitions", "eraseDevice"}
     if set(value) not in (expected, expected | {"spaceId"}):
         raise Refused("Unknown or missing installation fields.")
-    for key in expected - {"automaticLogin", "confirmed", "partitions"}:
+    for key in expected - {"automaticLogin", "confirmed", "desktop", "partitions"}:
         if not isinstance(value[key], str):
             raise Refused(f"Invalid {key}.")
     if value["confirmed"] is not True or type(value["automaticLogin"]) is not bool:
@@ -131,8 +151,8 @@ def validate_choices(value, timezone_ids, keyboard_ids):
     secondary = value["secondaryKeyboard"]
     if secondary and (secondary not in keyboard_ids or secondary == value["primaryKeyboard"]):
         raise Refused("Choose a different secondary keyboard layout.")
-    if value["desktop"] not in ("seq", "hyprland", "plasma", "both", "hyprland-plasma"):
-        raise Refused("Choose a supported desktop environment.")
+    if not desktop_profiles(value["desktop"]) and value["automaticLogin"]:
+        raise Refused("Automatic sign-in requires a desktop environment.")
     if value["bootloader"] not in ("systemd-boot", "grub"):
         raise Refused("Choose systemd-boot or GRUB.")
     from partitioning import validate_request
@@ -152,12 +172,13 @@ def validate_choices(value, timezone_ids, keyboard_ids):
     return {**value, "partitions": rows}
 
 
-BASE_PACKAGES = ["base", "linux", "linux-firmware", "sudo", "networkmanager", "sddm", "mesa",
-                 "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber", "polkit-kde-agent",
-                 "qemu-guest-agent", "noto-fonts", "noto-fonts-emoji", "xdg-user-dirs", "dolphin", "kitty",
-                 "upower", "rtkit", "wpa_supplicant", "adwaita-icon-theme", "breeze-cursors",
-                 "python", "qt6-svg", "qt6-declarative", "fastfetch", "xorg-xsetroot", "intel-ucode", "amd-ucode",
-                 "bash-completion", "fzf", "starship", "ttf-jetbrains-mono-nerd", "less", "git"]
+BASE_PACKAGES = ["base", "linux", "linux-firmware", "sudo", "networkmanager", "qemu-guest-agent",
+                 "wpa_supplicant", "intel-ucode", "amd-ucode", "fastfetch", "python",
+                 "bash-completion", "fzf", "starship", "less", "git"]
+GRAPHICAL_PACKAGES = ["sddm", "mesa", "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber",
+                      "polkit-kde-agent", "noto-fonts", "noto-fonts-emoji", "xdg-user-dirs", "dolphin",
+                      "kitty", "upower", "rtkit", "adwaita-icon-theme", "breeze-cursors",
+                      "qt6-svg", "qt6-declarative", "xorg-xsetroot", "ttf-jetbrains-mono-nerd"]
 SEQ_PACKAGES = ["hyprland", "quickshell", "qt6-svg", "qt6-wayland", "awww", "hypridle", "hyprlock",
                 "swaync", "waybar", "wofi", "brightnessctl", "bluez", "bluez-utils", "python",
                 "python-gobject", "python-dasbus", "wl-clipboard", "cliphist", "grim", "slurp", "swappy",
@@ -169,19 +190,24 @@ HYPRLAND_PACKAGES = [package for package in SEQ_PACKAGES if package not in
                     ("quickshell", "python-gobject", "python-dasbus", "ttf-nerd-fonts-symbols-mono")]
 
 
+GNOME_PACKAGES = ["gnome-shell", "gnome-session", "gnome-control-center", "nautilus",
+                  "gnome-console", "xdg-desktop-portal-gnome", "bluez"]
+
+
 def packages_for(desktop):
+    profiles = desktop_profiles(desktop)
     result = list(BASE_PACKAGES)
-    if desktop in ("seq", "both"):
-        result += SEQ_PACKAGES
-    if desktop in ("hyprland", "hyprland-plasma"):
-        result += HYPRLAND_PACKAGES
-    if desktop in ("plasma", "both", "hyprland-plasma"):
-        result += PLASMA_PACKAGES
+    if profiles:
+        result += GRAPHICAL_PACKAGES
+    for name in profiles:
+        result += {"seq": SEQ_PACKAGES, "hyprland": HYPRLAND_PACKAGES,
+                   "plasma": PLASMA_PACKAGES, "gnome": GNOME_PACKAGES}[name]
     return sorted(set(result))
 
 
 def archinstall_config(choices, disk, virtualization="none"):
     """Build the reviewed 4.5 schema, not the outdated upstream sample JSON."""
+    profiles = desktop_profiles(choices["desktop"])
     confirm_erasure(choices, disk)
     from partitioning import plan
     layout = plan(choices["installationMode"], choices["partitions"], disk, choices.get("spaceId", ""))
@@ -206,7 +232,7 @@ def archinstall_config(choices, disk, virtualization="none"):
             "network_config": {"type": "nm"}, "swap": {"enabled": True, "algorithm": "zstd"},
             "packages": sorted(set(packages_for(choices["desktop"]) +
                                     (["grub", "efibootmgr"] if choices["bootloader"] == "grub" else []))),
-            "services": ["NetworkManager", "sddm"]
+            "services": ["NetworkManager"] + (["sddm"] if profiles else [])
                         + (["qemu-guest-agent"] if virtualization in ("kvm", "qemu", "bochs") else [])
-                        + (["bluetooth"] if choices["desktop"] != "plasma" else []),
+                        + (["bluetooth"] if any(name in profiles for name in ("seq", "hyprland", "gnome")) else []),
             "custom_commands": []}

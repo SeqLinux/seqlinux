@@ -31,6 +31,28 @@ class EnginePolicyTest(unittest.TestCase):
                      "tran": None, "model": None, "fstype": None, "pttype": None}
         self.sys_path = "/sys/devices/pci/virtio1/block/vda"
 
+    def test_combined_desktops_and_console_only_have_their_own_packages_and_services(self):
+        value = choices(self.disk)
+        for profile in ("seq", "hyprland"):
+            value["desktop"] = ["gnome", profile, "plasma"]
+            checked = validate_choices(value, {"Europe/Tallinn"}, {"us", "ru"})
+            config = archinstall_config(checked, self.disk)
+            self.assertTrue({"gnome-session", "hyprland", "plasma-desktop", "sddm"} <= set(config["packages"]))
+            self.assertEqual("quickshell" in config["packages"], profile == "seq")
+            self.assertIn("sddm", config["services"])
+        value["desktop"] = []
+        config = archinstall_config(validate_choices(value, {"Europe/Tallinn"}, {"us", "ru"}), self.disk)
+        self.assertEqual(config["services"], ["NetworkManager"])
+        self.assertFalse({"gnome-session", "plasma-desktop", "hyprland", "sddm", "kitty"} & set(config["packages"]))
+        value["automaticLogin"] = True
+        with self.assertRaisesRegex(Refused, "sign-in requires"):
+            validate_choices(value, {"Europe/Tallinn"}, {"us", "ru"})
+
+    def test_invalid_desktop_lists_are_rejected(self):
+        for desktop in (["seq", "hyprland"], ["plasma", "plasma"], ["invalid"], [[]], None):
+            with self.subTest(desktop=desktop), self.assertRaisesRegex(Refused, "desktop environments"):
+                validate_choices({**choices(self.disk), "desktop": desktop}, {"Europe/Tallinn"}, {"us", "ru"})
+
     def test_only_whole_unused_disks_with_supported_geometry(self):
         self.assertTrue(eligible_disk(self.node, self.sys_path))
         for key, value in [("path", "/dev/vda1"), ("type", "part"), ("ro", True), ("rm", None),

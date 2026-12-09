@@ -8,6 +8,9 @@ import subprocess
 import tempfile
 
 
+from policy import desktop_profiles
+
+
 COMPONENTS = ("seqshell", "seqlinux-branding", "seqlinux-terminal", "seqlinux-keyring")
 
 
@@ -81,7 +84,12 @@ def install(root, payload, desktop, checked, log):
     config = json.loads((payload / "repository/config.json").read_text())
     archives = verify(payload / "repository/release", payload / "repository/seqlinux-release.asc",
                       config["fingerprint"])
-    names = [name for name in COMPONENTS if name != "seqshell" or desktop in ("seq", "both")]
+    profiles = desktop_profiles(desktop)
+    names = ["seqlinux-keyring"]
+    if profiles:
+        names += ["seqlinux-branding", "seqlinux-terminal"]
+    if "seq" in profiles:
+        names.append("seqshell")
     cache = root / "var/cache/pacman/pkg"
     cache.mkdir(parents=True, exist_ok=True)
     for name in names:

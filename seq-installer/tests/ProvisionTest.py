@@ -81,6 +81,32 @@ class ProvisionTest(unittest.TestCase):
         self.assertEqual((self.root / "usr/local/share/seqlinux/wayland-sessions/plasma.desktop").readlink(),
                          Path("/usr/share/wayland-sessions/plasma.desktop"))
 
+    def test_gnome_and_plasma_sessions_and_console_only_defaults(self):
+        self.seed_account()
+        payload = Path(self.temporary.name) / "payload"
+        (payload / "common-skel").mkdir(parents=True)
+        (payload / "branding/system").mkdir(parents=True)
+        (payload / "branding/release.json").write_text(json.dumps({
+            "name": "SeqLinux", "id": "seqlinux", "version": "0.1.0",
+            "build": "test", "channel": "development"}))
+        write(self.root, "boot/loader/entries/linux.conf", "title Arch Linux\nlinux /vmlinuz-linux\n")
+        choices = {"username": "alex", "desktop": [], "primaryKeyboard": "us",
+                   "secondaryKeyboard": "ru", "automaticLogin": False}
+        with patch("provision.os.chown"):
+            apply_defaults(self.root, payload, choices)
+        self.assertFalse((self.root / "etc/sddm.conf.d").exists())
+        self.assertTrue((self.root / "etc/sudoers.d/10-seqlinux-wheel").is_file())
+        (self.root / "etc/sudoers.d/10-seqlinux-wheel").unlink()
+        for session in ("gnome", "plasma"):
+            write(self.root, f"usr/share/wayland-sessions/{session}.desktop", "[Desktop Entry]\n")
+        with patch("provision.os.chown"):
+            apply_defaults(self.root, payload, {**choices, "desktop": ["gnome", "plasma"], "automaticLogin": True})
+        catalog = self.root / "usr/local/share/seqlinux/wayland-sessions"
+        self.assertEqual({entry.name for entry in catalog.iterdir()}, {"gnome.desktop", "plasma.desktop"})
+        self.assertIn("Session=plasma.desktop", (self.root / "etc/sddm.conf.d/30-seqlinux-autologin.conf").read_text())
+        self.assertIn("[('xkb', 'us'), ('xkb', 'ru')]",
+                      (self.root / "usr/share/glib-2.0/schemas/99-seqlinux-input.gschema.override").read_text())
+
     def test_private_worker_umask_cannot_leave_system_directories_inaccessible(self):
         for relative in ("etc", "usr", "var", "home", "tmp"):
             (self.root / relative).mkdir(mode=0o755)

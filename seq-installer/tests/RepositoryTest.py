@@ -57,12 +57,13 @@ class RepositoryTest(unittest.TestCase):
             self.verify(target)
 
     def test_target_installs_owned_packages_then_enables_required_signatures(self):
-        for desktop in ("seq", "both", "hyprland", "plasma", "hyprland-plasma"):
+        desktops = ("seq", "both", "hyprland", "plasma", "hyprland-plasma", ["seq", "gnome"], ["gnome"], [])
+        for index, desktop in enumerate(desktops):
             with self.subTest(desktop=desktop):
-                target = self.path / desktop
+                target = self.path / str(index)
                 (target / "etc").mkdir(parents=True)
                 (target / "etc/pacman.conf").write_text("[options]\nArchitecture = auto\n[core]\nServer = https://example.invalid\n")
-                payload = self.path / (desktop + "-payload")
+                payload = self.path / f"{index}-payload"
                 shutil.copytree(self.source, payload / "repository")
                 shutil.copytree(self.snapshot, payload / "repository/release")
                 calls = []
@@ -70,7 +71,8 @@ class RepositoryTest(unittest.TestCase):
                 transaction = calls[0]
                 self.assertIn("--gpgdir", transaction)
                 self.assertNotIn("--overwrite", transaction)
-                self.assertEqual(any("/seqshell-" in arg for arg in transaction), desktop in ("seq", "both"))
+                self.assertEqual(any("/seqshell-" in arg for arg in transaction), desktop in ("seq", "both", ["seq", "gnome"]))
+                self.assertEqual(any("/seqlinux-terminal-" in arg for arg in transaction), bool(desktop))
                 channel = (target / "etc/pacman.d/seqlinux.conf").read_text()
                 self.assertIn("SigLevel = Required TrustedOnly", channel)
                 self.assertIn(self.config["server"], channel)

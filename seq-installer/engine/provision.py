@@ -5,7 +5,7 @@ import shutil
 import stat
 import json
 
-from policy import Refused, partition_path
+from policy import DESKTOP_NAMES, Refused, desktop_profiles, partition_path
 from branding import apply_branding
 
 
@@ -39,6 +39,7 @@ def account(root, username):
 
 
 def apply_defaults(root, payload, choices):
+    profiles = desktop_profiles(choices["desktop"])
     uid, gid, home = account(root, choices["username"])
     skel = within(root, "etc/skel")
     skel.mkdir(parents=True, exist_ok=True)
@@ -49,19 +50,25 @@ def apply_defaults(root, payload, choices):
     if fetch_path.is_file():
         fetch = json.loads(fetch_path.read_text())
         release = json.loads((payload / "branding/release.json").read_text())
-        names = {"seq": "Seq Desktop", "both": "Seq Desktop + KDE Plasma", "hyprland": "Hyprland",
-                 "hyprland-plasma": "Hyprland + KDE Plasma", "plasma": "KDE Plasma"}
-        fetch["modules"][0]["format"] = "SeqLinux " + release["version"] + " · " + names[choices["desktop"]]
+        desktop_name = " + ".join(DESKTOP_NAMES[name] for name in profiles)
+        fetch["modules"][0]["format"] = "SeqLinux " + release["version"]
+        if desktop_name:
+            fetch["modules"][0]["format"] += " · " + desktop_name
         write(root, "etc/skel/.config/fastfetch/config.jsonc", json.dumps(fetch, indent=4) + "\n")
     layout = ",".join(filter(None, [choices["primaryKeyboard"], choices["secondaryKeyboard"]]))
-    write(root, "etc/skel/.config/kxkbrc", "[Layout]\nUse=true\nLayoutList=" + layout
-          + "\nOptions=grp:win_space_toggle\nResetOldOptions=true\nSwitchMode=Global\n")
-    if choices["desktop"] in ("seq", "both"):
+    if "plasma" in profiles:
+        write(root, "etc/skel/.config/kxkbrc", "[Layout]\nUse=true\nLayoutList=" + layout
+              + "\nOptions=grp:win_space_toggle\nResetOldOptions=true\nSwitchMode=Global\n")
+    if "gnome" in profiles:
+        sources = [("xkb", name) for name in layout.split(",")]
+        write(root, "usr/share/glib-2.0/schemas/99-seqlinux-input.gschema.override",
+              f"[org.gnome.desktop.input-sources]\nsources={sources!r}\n")
+    if "seq" in profiles:
         shutil.copytree(payload / "skel", skel, dirs_exist_ok=True)
         # Layout IDs come from the shipped XKB catalogue, not arbitrary Lua text.
         write(root, "etc/skel/.config/hypr/seqlinux/keyboard.lua",
               'hl.config({input={kb_layout="' + layout + '",kb_options="grp:win_space_toggle"}})\n')
-    if choices["desktop"] in ("hyprland", "hyprland-plasma"):
+    if "hyprland" in profiles:
         shutil.copytree(payload / "minimal-skel", skel, dirs_exist_ok=True)
         write(root, "etc/skel/.config/hypr/keyboard.lua",
               'hl.config({input={kb_layout="' + layout + '",kb_options="grp:win_space_toggle"}})\n')
@@ -89,19 +96,31 @@ def apply_defaults(root, payload, choices):
     # sessions. Console layout names need their own mapping, not guessed XKB IDs.
     write(root, "etc/vconsole.conf", "KEYMAP=us\nFONT=default8x16\n")
     write(root, "etc/sudoers.d/10-seqlinux-wheel", "%wheel ALL=(ALL:ALL) ALL\n", 0o440)
+    if profiles:
+        configure_sessions(root, choices, profiles)
+    # The target is freshly installed from packages, never copied from live root.
+    forbidden = ["etc/sudoers.d/10-seqlinux-live", "etc/systemd/system/seq-live-setup.service",
+                 "etc/seq-installer/vm-test", "etc/seq-installer/image", "etc/systemd/system/seq-installer-kiosk.service"]
+    if any((root / name).exists() for name in forbidden):
+        raise Refused("Live-only configuration leaked into the installed target.")
+
+
+def configure_sessions(root, choices, profiles):
     selected = []
-    if choices["desktop"] in ("seq", "both"):
+    if "seq" in profiles:
         write(root, "usr/share/wayland-sessions/seq-desktop.desktop",
               "[Desktop Entry]\nName=Seq Desktop\nComment=SeqLinux desktop environment\n"
               "Exec=/usr/bin/start-hyprland\nType=Application\nDesktopNames=Hyprland\n")
         selected.append("seq-desktop.desktop")
-    if choices["desktop"] in ("hyprland", "hyprland-plasma"):
+    if "hyprland" in profiles:
         write(root, "usr/share/wayland-sessions/seqlinux-hyprland.desktop",
               "[Desktop Entry]\nName=Hyprland (Minimal)\nComment=Hyprland without SeqShell\n"
               "Exec=/usr/bin/start-hyprland\nType=Application\nDesktopNames=Hyprland\n")
         selected.append("seqlinux-hyprland.desktop")
-    if choices["desktop"] in ("plasma", "both", "hyprland-plasma"):
+    if "plasma" in profiles:
         selected.append("plasma.desktop")
+    if "gnome" in profiles:
+        selected.append("gnome.desktop")
     catalog = within(root, "usr/local/share/seqlinux/wayland-sessions")
     catalog.mkdir(parents=True, exist_ok=True)
     for name in selected:
@@ -113,12 +132,6 @@ def apply_defaults(root, payload, choices):
     if choices["automaticLogin"]:
         write(root, "etc/sddm.conf.d/30-seqlinux-autologin.conf",
               f'[Autologin]\nUser={choices["username"]}\nSession={selected[0]}\nRelogin=false\n')
-    # The target is freshly installed from packages, never copied from live root.
-    forbidden = ["etc/sudoers.d/10-seqlinux-live", "etc/systemd/system/seq-live-setup.service",
-                 "etc/seq-installer/vm-test", "etc/seq-installer/image", "etc/systemd/system/seq-installer-kiosk.service"]
-    if any((root / name).exists() for name in forbidden):
-        raise Refused("Live-only configuration leaked into the installed target.")
-
 
 def verify_boot(root, bootloader="systemd-boot"):
     for relative in ("boot/vmlinuz-linux", "boot/initramfs-linux.img", "boot/EFI/BOOT/BOOTX64.EFI",

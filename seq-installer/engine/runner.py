@@ -210,9 +210,13 @@ def install(request, emit):
             account(TARGET, choices["username"])
             if gpu["driver"] == "nvidia-580xx":
                 legacy_driver.install_target(TARGET, checked, log)
-            emit({"event": "stage", "stage": 2, "message": "Applying SeqLinux desktop defaults…"})
+            emit({"event": "stage", "stage": 2, "message": "Applying SeqLinux system defaults…"})
             repository.install(TARGET, PAYLOAD, choices["desktop"], checked, log)
             apply_defaults(TARGET, PAYLOAD, choices)
+            display_manager = "sddm" in config["services"]
+            if "gnome-session" in config["packages"]:
+                checked(["/usr/bin/arch-chroot", str(TARGET), "glib-compile-schemas",
+                         "/usr/share/glib-2.0/schemas"], log)
             graphics.configure(TARGET, gpu, write)
             if choices["bootloader"] == "grub":
                 windows_boot.configure(TARGET, windows, write)
@@ -227,7 +231,9 @@ def install(request, emit):
                 windows_boot.verify_menu(TARGET, windows)
             windows_boot.verify_firmware(firmware, command)
             verify_permissions(TARGET)
-            checked(["/usr/bin/arch-chroot", str(TARGET), "systemctl", "is-enabled", "sddm", "NetworkManager"], log)
+            required_services = ["NetworkManager"] + (["sddm"] if display_manager else [])
+            for service in required_services:
+                checked(["/usr/bin/arch-chroot", str(TARGET), "systemctl", "is-enabled", service], log)
             stop_target_keyring(TARGET, log)
             checked(["/usr/bin/sync"], log)
             checked(["/usr/bin/umount", "--recursive", str(TARGET)], log)
