@@ -74,16 +74,16 @@ class UpdateCommandTest(unittest.TestCase):
                 captured['config'] = captured['path'].read_text()
                 self.assertEqual(captured['path'].stat().st_mode & 0o777, 0o600)
                 return 0
-            with patch.object(updater, 'read_command', side_effect=['seqshell\nseqlinux-keyring\nlinux\nglibc\n', CONFIG]), \
+            with patch.object(updater, 'read_command', side_effect=['seqlinux-branding\nseqlinux-terminal\nlinux\nglibc\n', CONFIG]), \
                     patch.object(updater, 'privileged', side_effect=transaction):
                 self.assertEqual(self.component_update(), 0)
-            self.assertEqual(captured['arguments'][2:], ['-Sy', '--needed', 'seqlinux/seqshell', 'seqlinux/seqlinux-keyring'])
+            self.assertEqual(captured['arguments'][2:], ['-Syu'])
             self.assertNotIn('[core]', captured['config'])
             self.assertFalse(captured['path'].exists())
 
-    def test_home_qml_installation_is_not_silently_overwritten(self):
+    def test_no_installed_seq_packages_leaves_system_unchanged(self):
         with patch.object(updater, 'read_command', return_value='linux\n'), patch.object(updater, 'privileged') as command:
-            self.assertEqual(self.component_update(), 1)
+            self.assertEqual(self.component_update(), 0)
             command.assert_not_called()
 
     def test_missing_dependency_does_not_trigger_full_upgrade(self):
@@ -91,16 +91,13 @@ class UpdateCommandTest(unittest.TestCase):
                 patch.object(updater, 'privileged', return_value=1) as command:
             self.assertEqual(self.component_update(), 1)
             self.assertEqual(command.call_count, 1)
-            self.assertNotIn('-Syu', command.call_args.args[0])
+            self.assertEqual(command.call_args.args[0][0], '--config')
 
-    def test_kernel_full_upgrade_requires_explicit_confirmation(self):
-        with patch.object(Path, 'glob', return_value=[]), patch.object(updater, 'privileged', return_value=0) as command:
-            with patch('builtins.input', side_effect=['3', 'n']):
-                self.assertEqual(updater.main([]), 0)
-                command.assert_not_called()
-            with patch('builtins.input', side_effect=['3', 'yes']):
-                self.assertEqual(updater.main([]), 0)
-                command.assert_called_once_with(['-Syu'])
+    def test_system_upgrade_skips_all_seq_packages(self):
+        with patch('builtins.input', return_value='3'), patch.object(updater, 'privileged', return_value=0) as command:
+            self.assertEqual(updater.main([]), 0)
+            command.assert_called_once_with([
+                '-Syu', '--ignore', 'seqshell,seqlinux-keyring,seqlinux-branding,seqlinux-terminal'])
 
     def test_cancel_and_eof_do_not_update(self):
         with patch('builtins.input', side_effect=EOFError), patch.object(updater, 'privileged') as command:

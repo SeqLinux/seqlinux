@@ -52,45 +52,28 @@ def seq_config(resolved):
 
 def seq_update():
     installed = set(read_command([PACMAN, "-Qq"]).splitlines())
-    if "seqshell" not in installed:
-        raise ValueError("SeqShell is not installed as a pacman package.\n"
-                         "Local QML copies must be migrated first; no files were changed.")
+    if not installed.intersection(SEQ_PACKAGES):
+        print("No SeqLinux packages are installed.")
+        return 0
     config = seq_config(read_command([PACMAN_CONF]))
-    targets = ["seqlinux/" + name for name in SEQ_PACKAGES if name in installed]
-    print("SeqLinux components: " + ", ".join(target.split("/", 1)[1] for target in targets), flush=True)
-    print("Only the SeqLinux repository is refreshed. Pacman asks for confirmation.", flush=True)
+    print("Updating installed packages from the SeqLinux repository only.", flush=True)
     with tempfile.TemporaryDirectory(prefix="seq-update-") as directory:
         path = Path(directory) / "pacman.conf"
         path.write_text(config)
         path.chmod(0o600)
-        code = privileged(["--config", str(path), "-Sy", "--needed", *targets])
+        code = privileged(["--config", str(path), "-Syu"])
     if code:
         print("SeqLinux component update failed. If a system dependency is missing or too old, run a full system update first.\n"
               "No automatic full upgrade or dependency-check bypass was attempted.", file=sys.stderr)
     return code
 
 
-def kernel_update():
-    kernels = set()
-    for path in Path("/usr/lib/modules").glob("*/pkgbase"):
-        name = path.read_text().strip()
-        if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9+_.-]*", name):
-            kernels.add(name)
-    print("Installed kernels: " + (", ".join(sorted(kernels)) or "not detected"))
-    print("Kernel-only upgrades can mismatch system libraries/drivers on Arch.\n"
-          "This option offers a complete system upgrade, including installed kernels.")
-    if input("Continue with the complete system upgrade? [y/N] ").strip().lower() not in ("y", "yes"):
-        return 0
-    return privileged(["-Syu"])
-
-
 def menu():
     while True:
         print("\nSeqLinux Updates\n"
               "  1. Everything (full system upgrade)\n"
-              "  2. SeqShell and installed SeqLinux components only\n"
-              "  3. Kernels (safe full-upgrade option)\n"
-              "  4. List available updates (cached information)\n"
+              "  2. Installed SeqLinux packages only\n"
+              "  3. System packages only (skip SeqLinux)\n"
               "  0. Exit")
         choice = input("What would you like to update? ").strip()
         if choice == "0":
@@ -100,21 +83,14 @@ def menu():
         if choice == "2":
             return seq_update()
         if choice == "3":
-            return kernel_update()
-        if choice == "4":
-            result = subprocess.run([PACMAN, "-Qu"])
-            if result.returncode not in (0, 1):
-                return result.returncode
-            if result.returncode == 1:
-                print("No updates in cached databases. Repositories were not refreshed.")
-        else:
-            print("Choose 0, 1, 2, 3 or 4.")
+            return privileged(["-Syu", "--ignore", ",".join(SEQ_PACKAGES)])
+        print("Choose 0, 1, 2 or 3.")
 
 
 def main(arguments=None):
     arguments = sys.argv[1:] if arguments is None else arguments
     if arguments in (["--help"], ["-h"]):
-        print("Update: open the update menu (update is also accepted).\nChoose full system, SeqLinux components, kernels or cached updates.\n"
+        print("Update: open the update menu (update is also accepted).\nChoose everything, installed SeqLinux packages only, or system packages only.\n"
               "Pacman asks for confirmation. No AUR/Flatpak updates. No automatic repository setup or migration.")
         return 0
     if arguments:
