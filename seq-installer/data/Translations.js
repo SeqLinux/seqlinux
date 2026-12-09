@@ -19,6 +19,7 @@ function translate(language, english, russian) {
 }
 
 var messages = {
+    "This timezone applies to the installed system, not the temporary installer environment.": {de: "Die Zeitzone gilt für das installierte System. Die Installationsumgebung behält ihre Zeitzone.", fr: "Ce fuseau horaire s’applique au système installé. L’environnement d’installation conserve son fuseau.", es: "Esta zona horaria se aplica al sistema instalado. El entorno de instalación conserva su zona.", et: "Ajavöönd rakendub paigaldatud süsteemile. Paigalduskeskkonna ajavöönd ei muutu."},
     "Install SeqLinux": {de: "SeqLinux installieren", fr: "Installer SeqLinux", es: "Instalar SeqLinux", et: "Paigalda SeqLinux"},
     "Choose your language, keyboard, disk and desktop.": {de: "Wähle Sprache, Tastatur, Laufwerk und Desktop.", fr: "Choisissez votre langue, votre clavier, votre disque et votre environnement de bureau.", es: "Elige el idioma, el teclado, el disco y el escritorio.", et: "Vali keel, klaviatuur, ketas ja töölaud."},
     "Keep existing partitions / Windows": {de: "Partitionen / Windows behalten", fr: "Conserver les partitions / Windows", es: "Conservar particiones / Windows", et: "Säilita partitsioonid / Windows"},
