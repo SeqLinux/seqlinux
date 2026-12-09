@@ -83,7 +83,7 @@ CI installs these test dependencies on its disposable Ubuntu runner only.
 
 ## Packages and ISO builds
 
-Follow [distribution/packages/README.ru.md](distribution/packages/README.ru.md)
+Follow [distribution/packages/README.md](distribution/packages/README.md)
 for package preparation, signing, publication, and existing-install migration.
 Follow [distribution/README.md](distribution/README.md) for the stock-Arch
 installer build, ISO preparation, and disposable VM checks.

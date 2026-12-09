@@ -1,7 +1,7 @@
 # SeqLinux installer ISO — development UEFI build
 
 Package/repository preparation and Proxmox publishing are documented in
-[packages/README.ru.md](packages/README.ru.md). Terminal defaults are maintained
+[packages/README.md](packages/README.md). Terminal defaults are maintained
 under `terminal/` and staged into future installed systems, not the live recovery shell.
 
 This is a separate, direct-to-installer ArchISO build, not a copy of the laptop
@@ -293,7 +293,7 @@ with `SigLevel = Required TrustedOnly` (database and packages). Normal full
 `pacman -Syu` updates both official Arch packages and SeqLinux components. The
 initial offline Seq package transaction does not contact the SeqLinux update server;
 official dependencies still need internet. Existing installed systems are not
-migrated by rebuilding an ISO; see `packages/README.ru.md` for the explicit
+migrated by rebuilding an ISO; see `packages/README.md` for the explicit
 backup/adoption/user migration procedure.
 
 New installations use the public SeqLinux testing channel at

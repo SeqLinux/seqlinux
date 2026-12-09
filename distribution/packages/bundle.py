@@ -33,21 +33,21 @@ def bundle(destination, build):
         shutil.copytree(ROOT / name, source / name,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "build", "CMakeFiles"))
     shutil.copyfile(ROOT / "CONTRIBUTING.md", source / "CONTRIBUTING.md")
-    shutil.copyfile(ROOT / "distribution/packages/README.ru.md", destination / "PROXMOX.ru.md")
-    (destination / "README.ru.md").write_text(
-        "# SeqLinux: подготовленный набор пакетов\n\n"
-        "Это НЕ ISO и НЕ готовый публичный репозиторий. Архивы в packages/ ещё НЕ подписаны настоящим ключом проекта.\n"
-        "Нельзя отключать проверку подписи ради установки. Тестовые ключи/QA-keyring сюда не включены.\n\n"
-        "- packages/: три готовых компонента 0.2.1.dev-3.\n"
-        "- build/: замороженные PKGBUILD + source archive для повторной сборки makepkg.\n"
-        "- source/: исходники с инструментами подписи, keyring, публикации и тестами.\n"
-        "- PROXMOX.ru.md: полная инструкция контейнера, HTTPS, testing/stable и подключения клиента.\n"
-        "- QA.md: реальные проверки и ограничения.\n\n"
-        "Начало: выбрать release-key, экспортировать public key, собрать seqlinux-keyring, затем из source/ вызвать\n"
-        "python3 distribution/packages/publish.py ../repo-r1 ../packages/*.pkg.tar.zst PATH_TO_KEYRING_PACKAGE --key FULL_FINGERPRINT\n"
-        "и следовать PROXMOX.ru.md. Приватный ключ НЕ отправлять на сервер.\n\n"
-        "Для публичного распространения сначала выбрать лицензию кода и подтвердить права на artwork.\n"
-        "SeqLinux остаётся 0.1.0, SeqShell — 0.2.1-dev. Новый ISO не собирался.\n")
+    shutil.copyfile(ROOT / "distribution/packages/README.md", destination / "PACKAGE-REPOSITORY.md")
+    (destination / "README.md").write_text(
+        "# SeqLinux package bundle\n\n"
+        "The component archives in this bundle are unsigned. Sign them with the project release key "
+        "before configuring pacman to use the repository.\n\n"
+        "- `packages/` contains the three component packages.\n"
+        "- `build/` contains the PKGBUILD and source snapshot for rebuilding with makepkg.\n"
+        "- `source/` contains the source code, publishing tools, and tests.\n"
+        "- [Package repository guide](PACKAGE-REPOSITORY.md) covers the release keyring, publishing, and clients.\n"
+        "- [QA report](QA.md) records the checks and known limits.\n\n"
+        "From `source/`, publish using a separately built keyring package:\n\n"
+        "```sh\n"
+        "python3 distribution/packages/publish.py ../repo-r1 ../packages/*.pkg.tar.zst "
+        "PATH_TO_KEYRING_PACKAGE --key FULL_FINGERPRINT\n"
+        "```\n")
     return destination
 
 
