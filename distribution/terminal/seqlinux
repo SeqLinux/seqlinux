@@ -1,0 +1,18 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+case "${1:-help}" in
+    update)
+        shift
+        exec Update "$@"
+        ;;
+    help|-h|--help)
+        printf '%s\n' 'Usage: seqlinux <command>' \
+            '  update   Open the SeqLinux update menu' \
+            '  help     Show available commands'
+        ;;
+    *)
+        printf 'Unknown command: %s. Run seqlinux help.\n' "$1" >&2
+        exit 2
+        ;;
+esac

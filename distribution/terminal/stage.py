@@ -10,13 +10,12 @@ def stage(system, skel=None):
     directory.mkdir(parents=True, exist_ok=True)
     for name in ("kitty.conf", "starship.toml", "inputrc", "bashrc", "interactive.bash", "UPDATES.md", "update-menu.py"):
         shutil.copyfile(SOURCE / name, directory / name)
-    binary = system / "usr/bin/seq-terminal"
-    binary.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(SOURCE / "seq-terminal", binary)
-    binary.chmod(0o755)
-    updater = system / "usr/bin/Update"
-    shutil.copyfile(SOURCE / "Update", updater)
-    updater.chmod(0o755)
+    bin_directory = system / "usr/bin"
+    bin_directory.mkdir(parents=True, exist_ok=True)
+    for name in ("seq-terminal", "Update", "seqlinux"):
+        binary = bin_directory / name
+        shutil.copyfile(SOURCE / name, binary)
+        binary.chmod(0o755)
     # A relative link keeps both names identical without depending on a user's shell.
     for name in ("update",):
         shortcut = system / "usr/bin" / name

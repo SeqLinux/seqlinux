@@ -1,6 +1,7 @@
 # Update commands
 
-Run `Update` or `update` to open the terminal menu.
+Run `seqlinux update` to open the terminal menu or `seqlinux help` to see the available commands.
+`Update` and `update` also open the update menu.
 
 | Option | Action |
 | --- | --- |

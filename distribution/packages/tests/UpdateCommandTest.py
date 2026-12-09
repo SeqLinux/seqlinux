@@ -3,6 +3,7 @@ import contextlib
 import importlib.machinery
 import importlib.util
 import io
+import os
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -129,6 +130,18 @@ class UpdateCommandTest(unittest.TestCase):
                 result = subprocess.run([str(system / 'usr/bin' / name)], input='0\n', capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn('SeqLinux Updates', result.stdout)
+
+            environment = {**os.environ, "PATH": f"{system / 'usr/bin'}:{os.environ['PATH']}"}
+            command = [str(system / 'usr/bin/seqlinux')]
+            cases = [(['help'], 0, 'Usage: seqlinux'),
+                     (['update'], 0, 'SeqLinux Updates'),
+                     (['unknown'], 2, 'Unknown command')]
+            for arguments, code, message in cases:
+                with self.subTest(arguments=arguments):
+                    result = subprocess.run(command + arguments, input='0\n', env=environment,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, code)
+                    self.assertIn(message, result.stdout + result.stderr)
 
 
 if __name__ == '__main__':
