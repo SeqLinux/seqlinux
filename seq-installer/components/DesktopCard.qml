@@ -10,7 +10,8 @@ AbstractButton {
     required property string previewStyle
     readonly property bool plasma: previewStyle === "plasma"
     readonly property bool seq: previewStyle === "seq"
-    property bool selected: false
+    readonly property bool gnome: previewStyle === "gnome"
+    checkable: true
     implicitHeight: 240
     hoverEnabled: true
     Accessible.name: heading
@@ -18,10 +19,10 @@ AbstractButton {
     padding: 14
     background: Rectangle {
         radius: 10
-        color: root.selected ? InstallerTheme.selected : root.hovered ? InstallerTheme.hover :
+        color: root.checked ? InstallerTheme.selected : root.hovered ? InstallerTheme.hover :
                                                                         InstallerTheme.surface
 
-        border.color: root.selected || root.activeFocus ? InstallerTheme.accent : InstallerTheme.border
+        border.color: root.checked || root.activeFocus ? InstallerTheme.accent : InstallerTheme.border
         Behavior on color {
             ColorAnimation {
                 duration: 120
@@ -57,7 +58,7 @@ AbstractButton {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
                     Repeater {
-                        model: root.plasma ? 5 : 3
+                        model: root.gnome ? 2 : root.plasma ? 5 : 3
                         Rectangle {
                             required property int index
                             width: 5
@@ -77,8 +78,25 @@ AbstractButton {
                 source: "../assets/seqlinux-mark.svg"
                 fillMode: Image.PreserveAspectFit
             }
+            Row {
+                visible: root.gnome
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 13
+                spacing: 5
+                Repeater {
+                    model: 4
+                    Rectangle {
+                        width: 10
+                        height: 10
+                        radius: 3
+                        color: InstallerTheme.selected
+                        border.color: InstallerTheme.heroDivider
+                    }
+                }
+            }
             Rectangle {
-                visible: !root.seq
+                visible: !root.seq && !root.gnome
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: root.plasma ? thumbnail.width * 0.08 : 0
                 width: thumbnail.width * (root.plasma ? 0.53 : 0.58)
@@ -151,8 +169,8 @@ AbstractButton {
         }
         Text {
             Layout.alignment: Qt.AlignHCenter
-            text: root.selected ? "●" : "○"
-            color: root.selected ? InstallerTheme.accent : InstallerTheme.muted
+            text: root.checked ? "☑" : "☐"
+            color: root.checked ? InstallerTheme.accent : InstallerTheme.muted
             font.pixelSize: 19
         }
     }

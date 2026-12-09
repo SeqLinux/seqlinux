@@ -121,6 +121,7 @@ PageFrame {
                                           root.controller.t("Show password", "Показать пароль")
     }
     Toggle {
+        visible: root.controller.hasDesktop
         text: root.controller.t("Sign in automatically", "Входить автоматически")
         checked: root.controller.automaticLogin
         onToggled: root.controller.automaticLogin = checked

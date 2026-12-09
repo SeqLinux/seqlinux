@@ -78,7 +78,7 @@ TestCase {
         verify(!flow.next())
         flow.reviewConfirmed = true
         verify(flow.canNext)
-        flow.desktop = "both"
+        flow.desktop = ["seq", "plasma"]
         verify(!flow.reviewConfirmed)
         flow.reviewConfirmed = true
         flow.chooseDisk("demo-sata")

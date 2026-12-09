@@ -63,7 +63,26 @@ QtObject {
         reviewConfirmed = false
     }
     property string diskId: ""
-    property string desktop: "seq"
+    property var desktop: ["seq"]
+    property string hyprlandProfile: "seq"
+    readonly property bool hasHyprland: desktop.includes("seq") || desktop.includes("hyprland")
+    readonly property bool hasDesktop: desktop.length > 0
+    readonly property var desktopProfiles: ["seq", "hyprland", "plasma", "gnome"]
+
+    function toggleDesktop(profile) {
+        const updated = desktop.includes(profile) ? desktop.filter(name => name !== profile) : [...desktop, profile]
+        desktop = desktopProfiles.filter(name => updated.includes(name))
+    }
+    function chooseHyprlandProfile(profile) {
+        if (hasHyprland)
+            desktop = desktop.map(name => name === "seq" || name === "hyprland" ? profile : name)
+        hyprlandProfile = profile
+    }
+    onDesktopChanged: {
+        if (desktop.length === 0)
+            automaticLogin = false
+        reviewConfirmed = false
+    }
     property string username: ""
     property string hostname: "seq-pc"
     property bool automaticLogin: false
@@ -184,7 +203,7 @@ QtObject {
     }))) && ["erase", "manual", "preserve"].indexOf(installationMode) >= 0 && partitionPlan.valid
                                             && ["systemd-boot", "grub"].indexOf(bootloader) >= 0
                                             && (installationMode !== "preserve" || bootloader === "grub")
-                                            && ["seq", "hyprland", "plasma", "both", "hyprland-plasma"].indexOf(desktop) >= 0 && selectedDisk !== null
+                                            && selectedDisk !== null
                                             && !selectedDisk.source && selectedDisk.size >= 32
     readonly property bool canNext: {
         if (!isPreview && !backend.ready)
@@ -199,8 +218,12 @@ QtObject {
             return selectionsValid && userValid && reviewConfirmed
         return true
     }
-    readonly property string desktopName: ({seq: "Seq Desktop", hyprland: "Hyprland (Minimal)",
-        plasma: "KDE Plasma", both: "Seq Desktop + KDE Plasma", "hyprland-plasma": "Hyprland + KDE Plasma"})[desktop] || "—"
+    readonly property string desktopName: {
+        const names = {seq: "Seq Desktop", hyprland: t("Hyprland (Minimal)", "Hyprland (минимальный)"),
+                       plasma: "KDE Plasma", gnome: "GNOME"}
+        return hasDesktop ? desktop.map(name => names[name]).join(" + ")
+                          : t("Console only", "Только консоль")
+    }
     readonly property string layoutName: (installationMode === "preserve" && selectedSpace
         ? "Unallocated: " + selectedSpace.title + "\n" : "") + partitionPlan.rows.map(row => row.mountpoint + " · " +
         row.filesystem + " · " + (row.sizeMiB / 1024).toFixed(2) + " GiB").join("\n")
@@ -273,7 +296,7 @@ QtObject {
             spaceId: installationMode === "preserve" ? spaceId : "",
             username: username,
             hostname: hostname,
-            automaticLogin: automaticLogin,
+            automaticLogin: hasDesktop && automaticLogin,
             confirmed: reviewConfirmed,
             // Bind checkbox consent to the selected, inspected disk without typing.
             eraseDevice: selectedDisk && selectedDisk.path ? selectedDisk.path : ""
@@ -330,7 +353,8 @@ QtObject {
         partitionDraft.append({mountpoint: "/home", filesystem: "ext4", sizeMiB: 0})
         partitionRevision++
         diskId = ""
-        desktop = "seq"
+        hyprlandProfile = "seq"
+        desktop = ["seq"]
         reviewConfirmed = false
         step = 0
         backend.reset()
@@ -364,7 +388,6 @@ QtObject {
     onSelectedDiskChanged: {
         reviewConfirmed = false
     }
-    onDesktopChanged: reviewConfirmed = false
     onUsernameChanged: reviewConfirmed = false
     onHostnameChanged: reviewConfirmed = false
     onAutomaticLoginChanged: reviewConfirmed = false

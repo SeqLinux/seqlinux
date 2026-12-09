@@ -1,36 +1,26 @@
 import QtQuick
 import QtQuick.Layouts
 import "../components"
+import "../theme"
 
 PageFrame {
     id: root
-    title: controller.t("Choose your desktop", "Выберите рабочее окружение")
-    subtitle: controller.t("Choose SeqShell, a minimal Hyprland session, or KDE Plasma.",
-                           "Выберите SeqShell, минимальный Hyprland или KDE Plasma.")
+    title: controller.t("Choose your desktops", "Выберите рабочие окружения")
+    subtitle: controller.t("Select any combination. If you select several, you can switch sessions at sign-in.",
+                           "Выберите любое сочетание. Если окружений несколько, сеанс можно выбрать при входе.")
+
     RowLayout {
         Layout.fillWidth: true
         spacing: 14
-        DesktopCard {
-            objectName: "desktop-seq"
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            heading: "Seq Desktop"
-            previewStyle: "seq"
-            description: root.controller.t("Hyprland + SeqShell\nFocused. Minimal. Yours.",
-                                           "Hyprland + SeqShell\nМинимализм и собственная оболочка.")
-            selected: ["seq", "both"].indexOf(root.controller.desktop) >= 0
-            onClicked: root.controller.desktop = "seq"
-        }
         DesktopCard {
             objectName: "desktop-hyprland"
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             heading: "Hyprland"
-            previewStyle: "hyprland"
-            description: root.controller.t("Without SeqShell\nWaybar + Wofi. Configure it your way.",
-                                           "Без SeqShell\nWaybar + Wofi. Настройте по-своему.")
-            selected: ["hyprland", "hyprland-plasma"].indexOf(root.controller.desktop) >= 0
-            onClicked: root.controller.desktop = "hyprland"
+            previewStyle: root.controller.hyprlandProfile
+            description: root.controller.t("Tiling Wayland session", "Тайлинговый сеанс Wayland")
+            checked: root.controller.hasHyprland
+            onClicked: root.controller.toggleDesktop(root.controller.hyprlandProfile)
         }
         DesktopCard {
             objectName: "desktop-plasma"
@@ -38,22 +28,48 @@ PageFrame {
             Layout.preferredWidth: 1
             heading: "KDE Plasma"
             previewStyle: "plasma"
-            description: root.controller.t("A familiar desktop\nFlexible and full-featured.",
-                                           "Привычный рабочий стол\nГибкость и широкие возможности.")
-            selected: root.controller.desktop === "plasma"
-            onClicked: root.controller.desktop = "plasma"
+            description: root.controller.t("Customizable desktop", "Гибко настраиваемый рабочий стол")
+            checked: root.controller.desktop.includes("plasma")
+            onClicked: root.controller.toggleDesktop("plasma")
+        }
+        DesktopCard {
+            objectName: "desktop-gnome"
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            heading: "GNOME"
+            previewStyle: "gnome"
+            description: root.controller.t("Workspaces and Activities", "Рабочие пространства и обзор окон")
+            checked: root.controller.desktop.includes("gnome")
+            onClicked: root.controller.toggleDesktop("gnome")
         }
     }
-    Toggle {
-        objectName: "desktop-both"
+
+    RowLayout {
+        visible: root.controller.hasHyprland
         Layout.fillWidth: true
-        visible: root.controller.desktop !== "plasma"
-        text: root.controller.t("Also install KDE Plasma · choose your session at sign-in",
-                                "Также установить KDE Plasma · выбор сеанса при входе")
-        checked: ["both", "hyprland-plasma"].indexOf(root.controller.desktop) >= 0
-        onToggled: {
-            const minimal = ["hyprland", "hyprland-plasma"].indexOf(root.controller.desktop) >= 0
-            root.controller.desktop = checked ? (minimal ? "hyprland-plasma" : "both") : (minimal ? "hyprland" : "seq")
+        spacing: 12
+        Text {
+            text: root.controller.t("Hyprland profile", "Профиль Hyprland")
+            color: InstallerTheme.text
+            font.family: InstallerTheme.font
+            font.pixelSize: 12
         }
+        Select {
+            objectName: "hyprland-profile"
+            Layout.fillWidth: true
+            Accessible.name: root.controller.t("Hyprland profile", "Профиль Hyprland")
+            model: [root.controller.t("Seq Desktop · SeqShell", "Seq Desktop · SeqShell"),
+                    root.controller.t("Minimal · Waybar and Wofi", "Минимальный · Waybar и Wofi")]
+            currentIndex: root.controller.hyprlandProfile === "seq" ? 0 : 1
+            onActivated: index => root.controller.chooseHyprlandProfile(index === 0 ? "seq" : "hyprland")
+        }
+    }
+
+    Toggle {
+        objectName: "desktop-none"
+        Layout.fillWidth: true
+        text: root.controller.t("Console only · no graphical desktop", "Только консоль · без графического окружения")
+        checked: !root.controller.hasDesktop
+        onToggled: root.controller.desktop = checked ? [] : [root.controller.hyprlandProfile]
     }
 }

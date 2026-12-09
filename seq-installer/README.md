@@ -97,10 +97,11 @@ use its normal floating-window action when reviewing the design.
   illustrations are not presented as real installed-system screenshots.
 
 The real installer target is an x86-64 UEFI computer or virtual machine,
-automatic or custom EFI/ext4 layout, and systemd-boot or GRUB. Available desktops
-are Seq Desktop, minimal Hyprland without Quickshell, and Plasma. Either Hyprland
-variant can also install Plasma as an additional session. Building a target root filesystem must use clean
-distribution packages/defaults, not clone this laptop's accounts or secrets.
+automatic or custom EFI/ext4 layout, and systemd-boot or GRUB. Hyprland, KDE
+Plasma and GNOME can be installed individually or together. Hyprland offers a
+choice of Seq Desktop (with SeqShell) or a minimal profile (with Waybar and
+Wofi). When several desktops are installed, choose a session at the sign-in
+screen. With no desktops selected, the installed system boots to a text console.
 Whole-disk erasure requires an explicit checkbox, with the target model, size and
 device path displayed; no typed phrase is needed. Changing choices or refreshing
 disks resets consent. SATA, NVMe, virtio and eMMC names, non-boot USB targets and
