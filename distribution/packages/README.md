@@ -200,12 +200,11 @@ any other installed sessions have been tested.
 
 ## Seq Terminal
 
-Launch **Seq Terminal** from the menu or run `seq-terminal`. It supplies a
-Kitty/Bash profile with Fastfetch, Starship, command history, fzf, completion,
-and shortcuts. Regular Kitty still uses your own configuration. Create
-`~/.config/seqlinux/terminal-no-fetch` to disable startup Fastfetch, or run
-`seq-terminal-help` for the shortcuts. See [Terminal updates](../terminal/UPDATES.md)
-for update commands.
+Open **Kitty** to use the SeqLinux terminal profile on a fresh installation.
+The profile provides Fastfetch, Starship, command history, fzf, completion, and
+shortcuts. Create `~/.config/seqlinux/terminal-no-fetch` to disable startup
+Fastfetch, or run `seq-terminal-help` for the shortcuts. See
+[Terminal updates](../terminal/UPDATES.md) for update commands.
 
 References: [makepkg](https://man.archlinux.org/man/makepkg.8.en),
 [repo-add](https://man.archlinux.org/man/repo-add.8.en),

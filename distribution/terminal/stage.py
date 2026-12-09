@@ -8,7 +8,7 @@ SOURCE = Path(__file__).resolve().parent
 def stage(system, skel=None):
     directory = system / "usr/share/seqlinux/terminal"
     directory.mkdir(parents=True, exist_ok=True)
-    for name in ("kitty.conf", "starship.toml", "inputrc", "bashrc", "interactive.bash", "UPDATES.md", "update-menu.py"):
+    for name in ("kitty.conf", "starship.toml", "inputrc", "bashrc", "UPDATES.md", "update-menu.py"):
         shutil.copyfile(SOURCE / name, directory / name)
     bin_directory = system / "usr/bin"
     bin_directory.mkdir(parents=True, exist_ok=True)
@@ -24,11 +24,6 @@ def stage(system, skel=None):
                 raise ValueError("Refusing to replace an existing update command: " + str(shortcut))
         else:
             shortcut.symlink_to("Update")
-    desktop = system / "usr/share/applications/org.seqlinux.Terminal.desktop"
-    desktop.parent.mkdir(parents=True, exist_ok=True)
-    desktop.write_text("[Desktop Entry]\nType=Application\nName=Seq Terminal\n"
-                       "Comment=SeqLinux terminal with completion and searchable history\n"
-                       "Exec=seq-terminal\nIcon=utilities-terminal\nTerminal=false\nCategories=System;TerminalEmulator;\n")
     if skel is not None:
         stage_user_defaults(skel)
 

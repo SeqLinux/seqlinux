@@ -28,7 +28,7 @@ package_seqlinux-branding() {
 
 package_seqlinux-terminal() {
     license=('GPL-3.0-only')
-    pkgdesc='Seq Terminal: Kitty, searchable Bash history and SeqLinux presentation'
+    pkgdesc='SeqLinux defaults for Kitty and Bash, with update commands'
     depends=('kitty' 'bash' 'bash-completion' 'fastfetch' 'starship' 'fzf' 'less' 'pacman' 'sudo' 'python'
              'git' 'ttf-jetbrains-mono-nerd' 'seqlinux-branding')
     cp -a "$srcdir/payload/seqlinux-terminal/." "$pkgdir/"

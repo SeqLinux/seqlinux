@@ -14,10 +14,9 @@ TERMINAL = Path(__file__).resolve().parents[2] / "terminal"
 
 
 class TerminalTest(unittest.TestCase):
-    def run_shell(self, command, personal="", entry="bashrc", disabled=False, columns=120):
+    def run_shell(self, command, disabled=False, columns=120):
         with tempfile.TemporaryDirectory(prefix="seq-terminal-test-") as temporary:
             home = Path(temporary)
-            (home / ".bashrc").write_text(personal)
             binary = home / "bin/fastfetch"
             binary.parent.mkdir()
             binary.write_text("#!/bin/bash\nprintf 'FETCH_MARKER:%s\\n' \"$*\"\n")
@@ -33,7 +32,7 @@ class TerminalTest(unittest.TestCase):
             master, slave = pty.openpty()
             fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 36, columns, 0, 0))
             try:
-                process = subprocess.Popen(["bash", "--noprofile", "--rcfile", str(TERMINAL / entry), "-ic", command],
+                process = subprocess.Popen(["bash", "--noprofile", "--rcfile", str(TERMINAL / "bashrc"), "-ic", command],
                                            stdin=slave, stdout=slave, stderr=slave, cwd=home, env=environment)
                 os.close(slave)
                 slave = None
@@ -59,16 +58,6 @@ class TerminalTest(unittest.TestCase):
         output = self.run_shell('source "' + str(TERMINAL / "bashrc") + '"; seq-terminal-help')
         self.assertEqual(output.count("FETCH_MARKER"), 1)
         self.assertIn("Ctrl+R", output)
-
-    def test_known_laptop_welcome_and_new_profile_do_not_duplicate(self):
-        personal = '[[ -n ${SEQ_TERMINAL_CLEAN-} ]] || fastfetch\n'
-        output = self.run_shell("true", personal=personal, entry="interactive.bash")
-        self.assertEqual(output.count("FETCH_MARKER"), 1)
-
-    def test_new_iso_bashrc_still_shows_welcome_in_seq_terminal(self):
-        personal = 'source "' + str(TERMINAL / "bashrc") + '"\n'
-        output = self.run_shell("true", personal=personal, entry="interactive.bash")
-        self.assertEqual(output.count("FETCH_MARKER"), 1)
 
     def test_user_can_disable_startup_information(self):
         self.assertNotIn("FETCH_MARKER", self.run_shell("true", disabled=True))

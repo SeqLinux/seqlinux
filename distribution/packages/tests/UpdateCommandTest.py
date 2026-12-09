@@ -122,6 +122,7 @@ class UpdateCommandTest(unittest.TestCase):
             module.stage(system)
             self.assertEqual((system / 'usr/share/seqlinux/terminal/update-menu.py').read_bytes(), SCRIPT.read_bytes())
             self.assertTrue((system / 'usr/bin/Update').is_file())
+            self.assertFalse((system / 'usr/share/applications/org.seqlinux.Terminal.desktop').exists())
             self.assertFalse((system / 'usr/bin/SeqUpdate').exists())
             self.assertFalse((system / 'usr/bin/sequpdate').exists())
             for name in ('update',):

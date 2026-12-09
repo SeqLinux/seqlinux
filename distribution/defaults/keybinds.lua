@@ -2,9 +2,9 @@
 local mainMod = "SUPER"
 local launcher = "qs -c seqlinux ipc call launcher toggle"
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(launcher))
-hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("~/.local/bin/seq-render run -- seq-terminal"))
+hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("~/.local/bin/seq-render run -- kitty"))
 -- Recovery remains available even when a forced GPU preference cannot render.
-hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd("~/.local/bin/seq-render run-software -- seq-terminal"))
+hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd("~/.local/bin/seq-render run-software -- kitty"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("~/.local/bin/seq-render run -- dolphin"))
 hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("qs -c seqlinux ipc call settings toggle"))
 hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("qs -c seqlinux ipc call menu toggle"))
