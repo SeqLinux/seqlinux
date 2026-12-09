@@ -15,31 +15,9 @@ PageFrame {
                                       controller.t(
                                           "Simulating installation. Your computer is not being modified.",
                                           "Имитация установки. Компьютер не изменяется.")
-    Rectangle {
+    BrandBanner {
         Layout.fillWidth: true
-        Layout.preferredHeight: 235
-        color: InstallerTheme.surface
-        radius: 10
-        clip: true
-        Image {
-            anchors.fill: parent
-            source: "../assets/landscape.svg"
-            fillMode: Image.PreserveAspectCrop
-        }
-        Rectangle {
-            anchors.fill: parent
-            color: "#25090e18"
-        }
-        Text {
-            anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            anchors.margins: 22
-            text: "Simple. Powerful. Yours."
-            color: InstallerTheme.text
-            font.family: InstallerTheme.font
-            font.pixelSize: 22
-            font.weight: Font.DemiBold
-        }
+        compact: true
     }
     RowLayout {
         Layout.fillWidth: true

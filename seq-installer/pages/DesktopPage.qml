@@ -15,6 +15,7 @@ PageFrame {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             heading: "Seq Desktop"
+            previewStyle: "seq"
             description: root.controller.t("Hyprland + SeqShell\nFocused. Minimal. Yours.",
                                            "Hyprland + SeqShell\nМинимализм и собственная оболочка.")
             selected: ["seq", "both"].indexOf(root.controller.desktop) >= 0
@@ -25,6 +26,7 @@ PageFrame {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             heading: "Hyprland"
+            previewStyle: "hyprland"
             description: root.controller.t("Without SeqShell\nWaybar + Wofi. Configure it your way.",
                                            "Без SeqShell\nWaybar + Wofi. Настройте по-своему.")
             selected: ["hyprland", "hyprland-plasma"].indexOf(root.controller.desktop) >= 0
@@ -35,7 +37,7 @@ PageFrame {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             heading: "KDE Plasma"
-            plasma: true
+            previewStyle: "plasma"
             description: root.controller.t("A familiar desktop\nFlexible and full-featured.",
                                            "Привычный рабочий стол\nГибкость и широкие возможности.")
             selected: root.controller.desktop === "plasma"

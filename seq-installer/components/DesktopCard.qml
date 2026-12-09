@@ -7,7 +7,9 @@ AbstractButton {
     id: root
     property string heading: ""
     property string description: ""
-    property bool plasma: false
+    required property string previewStyle
+    readonly property bool plasma: previewStyle === "plasma"
+    readonly property bool seq: previewStyle === "seq"
     property bool selected: false
     implicitHeight: 240
     hoverEnabled: true
@@ -29,24 +31,27 @@ AbstractButton {
     contentItem: ColumnLayout {
         spacing: 11
         Rectangle {
+            id: thumbnail
             Layout.fillWidth: true
             Layout.preferredHeight: 115
-            color: "#070b13"
-            radius: 5
+            color: InstallerTheme.background
+            border.color: InstallerTheme.border
+            radius: InstallerTheme.radius
             clip: true
             Image {
                 anchors.fill: parent
                 anchors.margins: 4
-                source: "../assets/landscape.svg"
+                source: "../assets/misty-valleys.png"
                 fillMode: Image.PreserveAspectCrop
             }
             Rectangle {
-                x: 7
-                y: root.plasma ? parent.height - 19 : 7
-                width: parent.width - 14
-                height: 12
-                radius: 3
-                color: "#dc0c1222"
+                x: 8
+                y: root.plasma ? thumbnail.height - height - 8 : 8
+                width: thumbnail.width - 16
+                height: root.seq ? 15 : 12
+                radius: root.seq ? height / 2 : 3
+                color: InstallerTheme.sidebar
+                border.color: InstallerTheme.border
                 Row {
                     x: 6
                     anchors.verticalCenter: parent.verticalCenter
@@ -57,39 +62,72 @@ AbstractButton {
                             required property int index
                             width: 5
                             height: 5
-                            radius: 1
-                            color: index === 0 ? InstallerTheme.accent : "#7283aa"
+                            radius: root.seq ? 2 : 1
+                            color: index === 0 ? InstallerTheme.accent : InstallerTheme.subtle
                         }
                     }
                 }
-                Text {
-                    anchors.centerIn: parent
-                    text: "12:45"
-                    color: InstallerTheme.text
-                    font.pixelSize: 5
-                }
+            }
+            Image {
+                visible: root.seq
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: 6
+                width: Math.min(43, thumbnail.width * 0.3)
+                height: width
+                source: "../assets/seqlinux-mark.svg"
+                fillMode: Image.PreserveAspectFit
             }
             Rectangle {
-                visible: root.plasma
-                width: parent.width * 0.43
-                height: 57
-                x: parent.width * 0.46
-                y: 23
-                radius: 3
-                color: "#d8e1ee"
+                visible: !root.seq
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: root.plasma ? thumbnail.width * 0.08 : 0
+                width: thumbnail.width * (root.plasma ? 0.53 : 0.58)
+                height: 50
+                radius: 4
+                color: root.plasma ? InstallerTheme.surface : InstallerTheme.background
+                border.color: InstallerTheme.heroDivider
                 Rectangle {
-                    x: 4
-                    y: 6
-                    width: parent.width - 8
-                    height: 5
-                    color: "#8ea3c4"
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: 4
+                    height: 6
+                    radius: 2
+                    color: InstallerTheme.selected
+                }
+                Text {
+                    visible: !root.plasma
+                    x: 8
+                    y: 17
+                    text: ">_"
+                    color: InstallerTheme.accent
+                    font.pixelSize: 10
+                    font.family: "monospace"
                 }
                 Rectangle {
-                    x: 4
+                    visible: root.plasma
+                    x: 5
+                    y: 14
+                    width: parent.width * 0.24
+                    height: parent.height - 19
+                    radius: 2
+                    color: InstallerTheme.selected
+                }
+                Grid {
+                    visible: root.plasma
+                    x: parent.width * 0.34
                     y: 17
-                    width: parent.width * 0.3
-                    height: 32
-                    color: "#b9c6d9"
+                    columns: 3
+                    spacing: 4
+                    Repeater {
+                        model: 6
+                        Rectangle {
+                            width: 6
+                            height: 5
+                            radius: 1
+                            color: InstallerTheme.accent
+                        }
+                    }
                 }
             }
         }
