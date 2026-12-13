@@ -63,6 +63,10 @@ def apply_defaults(root, payload, choices):
         sources = [("xkb", name) for name in layout.split(",")]
         write(root, "usr/share/glib-2.0/schemas/99-seqlinux-input.gschema.override",
               f"[org.gnome.desktop.input-sources]\nsources={sources!r}\n")
+        wallpaper = "file:///usr/share/backgrounds/seqlinux/default.png"
+        write(root, "usr/share/glib-2.0/schemas/99-seqlinux-background.gschema.override",
+              f"[org.gnome.desktop.background]\npicture-uri='{wallpaper}'\n"
+              f"picture-uri-dark='{wallpaper}'\npicture-options='zoom'\n")
     if "seq" in profiles:
         shutil.copytree(payload / "skel", skel, dirs_exist_ok=True)
         # Layout IDs come from the shipped XKB catalogue, not arbitrary Lua text.

@@ -106,6 +106,9 @@ class ProvisionTest(unittest.TestCase):
         self.assertIn("Session=plasma.desktop", (self.root / "etc/sddm.conf.d/30-seqlinux-autologin.conf").read_text())
         self.assertIn("[('xkb', 'us'), ('xkb', 'ru')]",
                       (self.root / "usr/share/glib-2.0/schemas/99-seqlinux-input.gschema.override").read_text())
+        background = (self.root / "usr/share/glib-2.0/schemas/99-seqlinux-background.gschema.override").read_text()
+        for key in ("picture-uri", "picture-uri-dark"):
+            self.assertIn(f"{key}='file:///usr/share/backgrounds/seqlinux/default.png'", background)
 
     def test_private_worker_umask_cannot_leave_system_directories_inaccessible(self):
         for relative in ("etc", "usr", "var", "home", "tmp"):

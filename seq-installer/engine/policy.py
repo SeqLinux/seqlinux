@@ -191,7 +191,7 @@ HYPRLAND_PACKAGES = [package for package in SEQ_PACKAGES if package not in
 
 
 GNOME_PACKAGES = ["gnome-shell", "gnome-session", "gnome-control-center", "nautilus",
-                  "gnome-console", "xdg-desktop-portal-gnome", "bluez"]
+                  "gnome-console", "xdg-desktop-portal-gnome", "bluez", "malcontent"]
 
 
 def packages_for(desktop):
