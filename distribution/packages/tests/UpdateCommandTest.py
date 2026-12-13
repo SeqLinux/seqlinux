@@ -49,6 +49,44 @@ class UpdateCommandTest(unittest.TestCase):
             self.assertEqual(updater.main(['--noconfirm']), 2)
             command.assert_not_called()
 
+    def test_status_aliases_report_installed_and_cached_versions_without_updates(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            database = Path(temporary) / "sync/seqlinux.db"
+            database.parent.mkdir()
+            database.touch()
+            for flag in ("--status", "--Status"):
+                with patch.object(updater, "privileged") as privileged, patch.object(
+                    updater, "read_command", side_effect=[
+                        "seqshell 0.2.1.dev-9\nseqlinux-keyring 20261025-1\n"
+                        "seqlinux-branding 0.2.1.dev-11\nlinux 7.0-1\n",
+                        "core\nseqlinux\n",
+                        "https://packages.example/testing/\n",
+                        temporary + "\n",
+                        "seqlinux seqshell 0.2.1.dev-10 [installed: 0.2.1.dev-9]\n"
+                        "seqlinux seqlinux-keyring 20261025-1 [installed]\n"
+                        "seqlinux seqlinux-branding 0.2.1.dev-10 [installed: 0.2.1.dev-11]\n",
+                        "-1\n", "0\n", "1\n",
+                    ],
+                ) as read, contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(updater.main([flag]), 0)
+                    self.assertIn("Channel: Testing", output.getvalue())
+                    self.assertIn("Cached database timestamp:", output.getvalue())
+                    self.assertRegex(output.getvalue(), r"seqshell\s+0\.2\.1\.dev-9\s+0\.2\.1\.dev-10\s+↑")
+                    self.assertIn("✓ Up to date", output.getvalue())
+                    self.assertIn("Local version is newer", output.getvalue())
+                    self.assertIn("Not installed", output.getvalue())
+                    read.assert_any_call([updater.PACMAN, "-Sl", "seqlinux"])
+                    read.assert_any_call([updater.VERCMP, "0.2.1.dev-9", "0.2.1.dev-10"])
+                    privileged.assert_not_called()
+
+    def test_status_without_repository_still_lists_installed_versions(self):
+        with patch.object(updater, "read_command", side_effect=["seqshell 0.2.1.dev-5\n", "core\n"]) as read, \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(updater.main(["--status"]), 0)
+            self.assertIn("repository is not configured", output.getvalue())
+            self.assertIn("0.2.1.dev-5", output.getvalue())
+            self.assertEqual(read.call_count, 2)
+
     def test_expanded_config_includes_only_seq_and_requires_signatures(self):
         config = updater.seq_config(CONFIG)
         self.assertIn('[options]', config)
@@ -135,6 +173,9 @@ class UpdateCommandTest(unittest.TestCase):
             environment = {**os.environ, "PATH": f"{system / 'usr/bin'}:{os.environ['PATH']}"}
             command = [str(system / 'usr/bin/seqlinux')]
             cases = [(['help'], 0, 'Usage: seqlinux'),
+                     (['help'], 0, 'update --status, --Status'),
+                     (['help'], 0, 'update --help'),
+                     (['update', '--help'], 0, '--status (or --Status)'),
                      (['update'], 0, 'SeqLinux Updates'),
                      (['unknown'], 2, 'Unknown command')]
             for arguments, code, message in cases:
