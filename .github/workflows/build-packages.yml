@@ -1,0 +1,69 @@
+name: Build SeqLinux packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Package to build
+        type: choice
+        required: true
+        options:
+          - all
+          - seqshell
+          - seqlinux-branding
+          - seqlinux-terminal
+      pkgrel:
+        description: Package release number, higher than the published release for an update
+        type: number
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMPONENT: ${{ inputs.component }}
+      PKGREL: ${{ inputs.pkgrel }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare package sources
+        run: |
+          case "$COMPONENT" in
+            all|seqshell|seqlinux-branding|seqlinux-terminal) ;;
+            *) exit 2 ;;
+          esac
+          python3 distribution/packages/prepare.py work/ci-package-build --pkgrel "$PKGREL"
+          if [[ "$COMPONENT" != all ]]; then
+            sed -i "s/^pkgname=.*/pkgname=($COMPONENT)/" work/ci-package-build/PKGBUILD
+          fi
+      - name: Test package preparation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libarchive-tools
+          python3 -m unittest discover -s distribution/packages/tests -p '*Test.py' -v
+      - name: Build unsigned packages with makepkg
+        run: |
+          docker run --rm --network none \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            --volume "$GITHUB_WORKSPACE/work/ci-package-build:/build" --workdir /build \
+            archlinux@sha256:4ae23828f35c51930f5c86bb48832100e371907cd9762bd1a1ff5dcee6dae062 \
+            bash -euc 'makepkg --verifysource; makepkg --nodeps'
+      - name: Collect packages and checksums
+        run: |
+          mkdir -p work/ci-package-artifacts
+          cp work/ci-package-build/*.pkg.tar.zst work/ci-package-artifacts/
+          cd work/ci-package-artifacts
+          sha256sum -- *.pkg.tar.zst > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Upload unsigned packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: seqlinux-${{ inputs.component }}-r${{ inputs.pkgrel }}
+          path: work/ci-package-artifacts/
+          if-no-files-found: error
