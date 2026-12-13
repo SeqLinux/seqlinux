@@ -3,6 +3,13 @@
 Run `seqlinux update` to open the terminal menu or `seqlinux help` to see the available commands.
 `Update` and `update` also open the update menu.
 
+Run `seqlinux update --status` (or `seqlinux update --Status`) to see the configured
+channel and compare installed SeqLinux packages with the available versions in
+the local pacman cache. The displayed timestamp belongs to the cached database
+file. This command works offline and needs no elevated permissions.
+In the status column, `✓` means the versions match and `↑` means the cache
+contains a newer version.
+
 | Option | Action |
 | --- | --- |
 | 1 | Update the whole system with `pacman -Syu`. |
