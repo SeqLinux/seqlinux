@@ -12,26 +12,38 @@ Rectangle {
     required property string outputName
     property bool preview: false
     property bool capsWarning: false
+    readonly property bool blurWallpaper: LockPreferences.lockBlur && GraphicsInfo.api !== GraphicsInfo.Software
+                                          && Quickshell.env("QT_QUICK_BACKEND") !== "software"
     signal closePreview
     color: LockPreferences.backgroundColor
     Image {
         id: wallpaper
         anchors.fill: parent
-        source: LockPreferences.lockBackground === "custom" ? LockPreferences.lockWallpaper :
-                                                              LockPreferences.lockBackground === "wallpaper"
-                                                              ? root.information.wallpapers[root.outputName]
-                                                                || "" : ""
+        readonly property url defaultWallpaper: "file:///usr/share/backgrounds/seqlinux/default.png"
+        readonly property url requestedWallpaper: {
+            if (LockPreferences.lockBackground === "custom")
+                return LockPreferences.lockWallpaper || defaultWallpaper
+            if (LockPreferences.lockBackground === "wallpaper")
+                return root.information.wallpapers[root.outputName] || defaultWallpaper
+            return ""
+        }
+        property url failedWallpaper: ""
+        source: requestedWallpaper.toString() !== "" && requestedWallpaper === failedWallpaper
+                ? defaultWallpaper : requestedWallpaper
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         sourceSize.width: 1920
-        visible: !LockPreferences.lockBlur
-        onStatusChanged: if (status === Image.Error)
-                             console.error("Seq Lock: wallpaper image unavailable")
+        visible: !root.blurWallpaper
+        onRequestedWallpaperChanged: failedWallpaper = ""
+        onStatusChanged: {
+            if (status === Image.Error && source !== defaultWallpaper)
+                failedWallpaper = requestedWallpaper
+        }
     }
     MultiEffect {
         anchors.fill: parent
         source: wallpaper
-        visible: LockPreferences.lockBlur && wallpaper.status === Image.Ready
+        visible: root.blurWallpaper && wallpaper.status === Image.Ready
         blurEnabled: true
         blur: 0.8
         blurMax: 64
