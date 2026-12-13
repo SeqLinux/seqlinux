@@ -179,7 +179,7 @@ GRAPHICAL_PACKAGES = ["sddm", "mesa", "pipewire", "pipewire-alsa", "pipewire-pul
                       "polkit-kde-agent", "noto-fonts", "noto-fonts-emoji", "xdg-user-dirs", "dolphin",
                       "kitty", "upower", "rtkit", "adwaita-icon-theme", "breeze-cursors",
                       "qt6-svg", "qt6-declarative", "xorg-xsetroot", "ttf-jetbrains-mono-nerd"]
-SEQ_PACKAGES = ["hyprland", "quickshell", "qt6-svg", "qt6-wayland", "awww", "hypridle", "hyprlock",
+SEQ_PACKAGES = ["hyprland", "quickshell", "qt6-svg", "qt6-imageformats", "qt6-wayland", "awww", "hypridle", "hyprlock",
                 "swaync", "waybar", "wofi", "brightnessctl", "bluez", "bluez-utils", "python",
                 "python-gobject", "python-dasbus", "wl-clipboard", "cliphist", "grim", "slurp", "swappy",
                 "playerctl", "udiskie", "xdg-desktop-portal-hyprland"]
@@ -187,7 +187,7 @@ SEQ_PACKAGES += ["ttf-nerd-fonts-symbols-mono"]
 PLASMA_PACKAGES = ["plasma-desktop", "systemsettings", "plasma-nm", "plasma-pa", "bluedevil", "kscreen",
                    "xdg-desktop-portal-kde"]
 HYPRLAND_PACKAGES = [package for package in SEQ_PACKAGES if package not in
-                    ("quickshell", "python-gobject", "python-dasbus", "ttf-nerd-fonts-symbols-mono")]
+                    ("quickshell", "qt6-imageformats", "python-gobject", "python-dasbus", "ttf-nerd-fonts-symbols-mono")]
 
 
 GNOME_PACKAGES = ["gnome-shell", "gnome-session", "gnome-control-center", "nautilus",

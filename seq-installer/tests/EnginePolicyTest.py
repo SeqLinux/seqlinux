@@ -38,6 +38,7 @@ class EnginePolicyTest(unittest.TestCase):
             checked = validate_choices(value, {"Europe/Tallinn"}, {"us", "ru"})
             config = archinstall_config(checked, self.disk)
             self.assertTrue({"gnome-session", "hyprland", "plasma-desktop", "sddm"} <= set(config["packages"]))
+            self.assertEqual("qt6-imageformats" in config["packages"], profile == "seq")
             self.assertEqual("quickshell" in config["packages"], profile == "seq")
             self.assertIn("sddm", config["services"])
         value["desktop"] = []
