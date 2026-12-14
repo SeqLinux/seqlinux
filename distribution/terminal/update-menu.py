@@ -20,18 +20,27 @@ CHANNELS = {"1": "stable", "2": "testing"}
 INSTALLED_SCRIPT = "/usr/share/seqlinux/terminal/update-menu.py"
 
 
+def read_root_config(path):
+    metadata = path.lstat()
+    if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0:
+        raise ValueError(f"Expected a regular root-owned {path}.")
+    return metadata, path.read_bytes()
+
+
 def set_channel(channel):
     if os.geteuid() != 0 or channel not in CHANNELS.values():
         raise ValueError("Invalid privileged channel change.")
     path = Path("/etc/pacman.conf")
-    metadata = path.lstat()
-    if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0:
-        raise ValueError("Expected a regular root-owned /etc/pacman.conf.")
-    original = path.read_bytes()
+    metadata, original = read_root_config(path)
+    included = Path("/etc/pacman.d/seqlinux.conf")
+    includes = [line.split("#", 1)[0].strip() for line in original.decode("utf-8").splitlines()]
+    if any(re.fullmatch(r"Include\s*=\s*" + re.escape(str(included)), line) for line in includes):
+        path = included
+        metadata, original = read_root_config(path)
     lines = original.decode("utf-8").splitlines(keepends=True)
     headers = [i for i, line in enumerate(lines) if line.split("#", 1)[0].strip() == "[seqlinux]"]
     if len(headers) != 1:
-        raise ValueError("Expected one [seqlinux] section in /etc/pacman.conf.")
+        raise ValueError(f"Expected one [seqlinux] section in {path}.")
     start = headers[0] + 1
     end = next((i for i in range(start, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
     directives = [(i, lines[i].split("#", 1)[0].strip())
@@ -55,11 +64,11 @@ def set_channel(channel):
                 stream.flush()
                 os.fsync(stream.fileno())
             if path.read_bytes() != original:
-                raise ValueError("pacman.conf changed during channel selection. Try again.")
+                raise ValueError(f"{path} changed during channel selection. Try again.")
             os.replace(name, path)
         finally:
             Path(name).unlink(missing_ok=True)
-    print(f"SeqLinux channel: {channel.title()}.")
+    print(f"SeqLinux channel: {channel.title()} ({path}).")
     print("Run sudo pacman -Syyu to refresh databases and upgrade from the selected channel.")
     return 0
 
