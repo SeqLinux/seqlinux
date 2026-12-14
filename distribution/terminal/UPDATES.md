@@ -3,7 +3,8 @@
 Run `seqlinux update` to open the terminal menu or `seqlinux help` to see the available commands.
 
 Run `seqlinux update --channel` and choose **1** for Stable, **2** for Testing,
-or **0** to exit. The command changes the official server in `/etc/pacman.conf`.
+or **0** to exit. The command changes the official server in
+`/etc/pacman.d/seqlinux.conf` when included, or directly in `/etc/pacman.conf`.
 Then run `sudo pacman -Syyu` to refresh the databases and upgrade. Switching
 to Stable does not downgrade packages already installed from Testing.
 `Update` and `update` also open the update menu.
