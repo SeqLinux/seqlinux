@@ -1,101 +1,83 @@
-# SeqLinux
+<div align="center">
+  <img src="distribution/branding/assets/logo.svg" alt="" width="96">
 
-**Simple. Powerful. Yours.**
+  <h1>SeqLinux</h1>
+  <p>An Arch Linux distribution with a choice of desktops and its own Hyprland session.</p>
+  <p><a href="#desktop-options">Desktop options</a> · <a href="#updates">Updates</a> · <a href="#development">Development</a> · <a href="#licensing">Licensing</a></p>
+</div>
 
-Private development workspace for SeqLinux, an Arch-based Linux distribution
-with its own Hyprland desktop and modular Quickshell interface.
+## Desktop options
 
-## Source layout
+- **Seq Desktop** combines Hyprland with SeqShell, a desktop interface built
+  with Quickshell, and Seq Lock, its lock screen.
+- **Hyprland, KDE Plasma and GNOME** are also available as installer choices.
+  You can select multiple compatible desktops and choose a session at sign-in.
+- **Console only** installs the system without a graphical desktop.
 
-| Directory | Responsibility |
+See the [installer guide](seq-installer/README.md) for installer details and
+the [distribution guide](distribution/README.md) for preparing an ISO.
+
+## Updates
+
+| Command | What it does |
 | --- | --- |
-| `seqlinux/` | SeqShell UI, preferences, and desktop backends |
-| `seq-lock/` | Independent lock screen and authentication UI |
-| `integration/` | Session guards, launchers, user services, and recovery components |
-| `seq-installer/` | QML wizard, native Qt bridges, privileged installation engine, and tests |
-| `distribution/` | ArchISO profile, branding, defaults, terminal, and pacman packaging |
-| `tests/` | SeqShell safety, validation, session-isolation, and UI tests |
-| `tools/` | Source-tree audit before committing or uploading |
+| `seqlinux update` | Opens the update menu. Choose a full update, installed SeqLinux packages only, or system packages only. |
+| `seqlinux update --status` | Shows the configured channel and compares installed SeqLinux packages with the locally cached package database. |
+| `seqlinux help` | Lists available commands and options. |
 
-The organization's public presentation is maintained separately in
-[SeqLinux/.github](https://github.com/SeqLinux/.github).
+The installer uses a pinned, signed snapshot for the initial SeqLinux packages.
+New installations use the signed **Testing** channel for SeqLinux updates.
+Keep package signature verification enabled. See the [package guide](distribution/packages/README.md)
+for building, signing, publishing and migrating existing installations.
 
-## Development boundaries
+## Development
 
-- Keep the host's working Hyprland/session configuration intact. Test separately.
-- Never run installation/storage tests against a host physical disk.
-- Run monitor mutation and session-lock crash tests only in an isolated compositor.
-- Use stock Arch build dependencies for portable installer binaries; the builder
-  rejects newer CPU ISA requirements and build-machine library paths.
-- Code belongs in system packages; personal settings remain user-owned.
-- Do not place signing keys, credentials, home backups, ISO images, or virtual
-  disks in this repository. A `.gitignore` is a safety net, not a secret scanner.
+Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [integration/README.md](integration/README.md),
-[seq-installer/README.md](seq-installer/README.md), and
-[distribution/README.md](distribution/README.md) before modifying these components.
+| Directory | What's inside |
+| --- | --- |
+| [`seqlinux/`](seqlinux/) | SeqShell interface, settings and desktop services |
+| [`seq-lock/`](seq-lock/) | Lock screen and authentication |
+| [`seq-installer/`](seq-installer/) | Installer UI, Qt bridges and installation engine |
+| [`integration/`](integration/) | Session launchers, services and recovery |
+| [`distribution/`](distribution/) | ArchISO profile, branding, defaults and packages |
+| [`tests/`](tests/) and [`tools/`](tools/) | Source tests and audit tools |
 
-## Local source checks
+### Local checks
 
-On a Linux development machine with Python and the test dependencies installed:
+On Linux, install Bash, Lua, Python 3, bsdtar and the PyGObject/GLib typelibs,
+then run from the repository root:
 
 ```sh
 python3 tools/audit_source.py
+python3 tools/check_source.py
 python3 -m unittest discover -s tests -p '*Test.py'
 python3 -m unittest discover -s seq-installer/tests -p '*Test.py'
 python3 -m unittest discover -s distribution/packages/tests -p '*Test.py'
 ```
 
-Session-isolation tests bind temporary Unix sockets; restrictive sandboxes may
-block those fixtures. Shell tests also invoke Bash and system utilities. The
-tests must not be replaced by successful-looking mocks of real hardware checks.
+Session tests need permission to bind temporary Unix sockets. Use a disposable
+VM for installation and storage tests, and an isolated compositor for monitor
+changes and lock screen crash tests. Build the installer with stock Arch
+dependencies so its binaries remain portable. Keep signing keys, credentials,
+backups, ISO images and virtual disks outside the source tree.
 
-The ISO packaging and signed-release tests require a separately supplied,
-signed release snapshot at `outputs/<snapshot>` named in
-`distribution/repository/config.json`, plus ArchISO tooling for ISO staging.
-They explicitly **skip** when the snapshot is absent from a source-only clone.
-Alternatively, set `SEQLINUX_RELEASE_FIXTURE` to the signed snapshot's directory
-outside the clone; these tests never need its private signing key.
-Set `SEQLINUX_REQUIRE_RELEASE_FIXTURE=1` when validating a release to make a
-missing snapshot an error instead. A skipped test is not release validation.
+### GitHub Actions and release checks
 
-Qt/QML tests and fresh-ISO installation/boot checks are separate from the Python
-suites; see the component documentation.
+The [Source checks workflow](.github/workflows/checks.yml) audits tracked
+files, checks syntax, runs unit tests and scans the fetched Git history with
+Gitleaks. Qt/QML rendering, native builds, fresh installations and hardware
+support have their own checks in the component guides.
 
-## Continuous integration
+Signed package and ISO tests require a signed snapshot. Use
+`outputs/<snapshot>` as specified in
+[`distribution/repository/config.json`](distribution/repository/config.json),
+or point `SEQLINUX_RELEASE_FIXTURE` to an external snapshot. Set
+`SEQLINUX_REQUIRE_RELEASE_FIXTURE=1` during release validation so a missing
+snapshot fails the check. ISO staging also needs ArchISO tooling.
 
-GitHub Actions runs source checks on pushes, pull requests, and manual requests:
-tracked-file audit, Python/shell/JSON syntax, backend/installer/package unit tests,
-and a redacted Gitleaks scan of the complete fetched Git history. Action and
-scanner versions are pinned by commit or image digest. The scanner runs locally
-inside a network-disabled, read-only container on a disposable GitHub runner.
+## Licensing
 
-Workflow permissions are read-only; checkout credentials are not persisted.
-No signing keys, repository-server credentials, self-hosted runners, paid scanning
-service, package upload, or ISO publication are configured. The installer suite
-explicitly skips external signed-release/ISO fixtures absent from the clone.
-These source checks do not certify QML rendering, native builds, installation,
-hardware support, or release readiness. Review the skip messages in each run.
-
-Run the same syntax check locally with `python3 tools/check_source.py`.
-The Linux source tests require Bash, Lua, Python 3, bsdtar, and PyGObject/GLib typelibs;
-CI installs these test dependencies on its disposable Ubuntu runner only.
-
-## Packages and ISO builds
-
-Follow [distribution/packages/README.md](distribution/packages/README.md)
-for package preparation, signing, publication, and existing-install migration.
-Follow [distribution/README.md](distribution/README.md) for the stock-Arch
-installer build, ISO preparation, and disposable VM checks.
-
-New installations use the public HTTPS testing channel for signed SeqLinux
-packages. The installer uses a pinned, signed package snapshot for its initial
-SeqLinux package transaction. Keep signature checking enabled when updating
-installed systems with pacman.
-
-## Publication and licensing
-
-Original SeqLinux software is licensed under **GPL-3.0-only**; see [LICENSE](LICENSE).
-Artwork, branding, and third-party material are not automatically covered by
-that grant. See [LICENSE-STATUS.md](LICENSE-STATUS.md) for scope and release-review
-requirements. The repository remains private.
+Original SeqLinux software is licensed under **GPL 3 only**. See
+[LICENSE](LICENSE) and [LICENSE-STATUS.md](LICENSE-STATUS.md) for the scope of the
+software license, the terms for wallpapers and branding, and third-party notices.
