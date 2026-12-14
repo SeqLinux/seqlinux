@@ -12,12 +12,27 @@ be preserved; this declaration does not claim ownership of third-party work.
 This software is provided without warranty, to the extent permitted by law.
 See sections 15 and 16 of the license for the full disclaimer.
 
-## Artwork, names, and public keys
+## Wallpapers
 
-This software-license selection does not license the SeqLinux name or logos,
-ASCII logo artwork, wallpapers, or other visual artwork (including SVG and PNG
-assets). Their redistribution terms and provenance still require separate
-review. No trademark permission or endorsement is granted by this document.
+You may copy and share the original SeqLinux wallpapers for free and include
+them in free or paid projects. Credit the creator in the project credits or
+where you share the wallpaper, for example: “Wallpaper by Nik3310 (SeqLinux).”
+Selling the wallpapers as standalone products, including in paid wallpaper
+packs, requires permission from the copyright holder.
+
+## Name and logo
+
+You may use the SeqLinux name and logo in articles and reviews. You may also
+include the logo in your own wallpapers if you credit the SeqLinux project.
+Using the name or logo as branding for another project or distribution
+requires permission. These permissions do not imply SeqLinux endorsement.
+
+These terms cover original SeqLinux artwork. The software license does not
+grant rights to SeqLinux branding or artwork. Other artwork remains subject
+to its applicable terms.
+
+## Public signing keys
+
 Public signing keys retain their identity and trust purpose; this declaration
 does not grant authority to sign releases as SeqLinux.
 
