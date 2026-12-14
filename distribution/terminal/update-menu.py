@@ -4,6 +4,7 @@ from datetime import datetime
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,67 @@ PACMAN_CONF = "/usr/bin/pacman-conf"
 VERCMP = "/usr/bin/vercmp"
 SUDO = "/usr/bin/sudo"
 SEQ_PACKAGES = ("seqshell", "seqlinux-keyring", "seqlinux-branding", "seqlinux-terminal")
+OFFICIAL_SERVER = "https://packages.seqlinux.workers.dev/"
+CHANNELS = {"1": "stable", "2": "testing"}
+INSTALLED_SCRIPT = "/usr/share/seqlinux/terminal/update-menu.py"
+
+
+def set_channel(channel):
+    if os.geteuid() != 0 or channel not in CHANNELS.values():
+        raise ValueError("Invalid privileged channel change.")
+    path = Path("/etc/pacman.conf")
+    metadata = path.lstat()
+    if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0:
+        raise ValueError("Expected a regular root-owned /etc/pacman.conf.")
+    original = path.read_bytes()
+    lines = original.decode("utf-8").splitlines(keepends=True)
+    headers = [i for i, line in enumerate(lines) if line.split("#", 1)[0].strip() == "[seqlinux]"]
+    if len(headers) != 1:
+        raise ValueError("Expected one [seqlinux] section in /etc/pacman.conf.")
+    start = headers[0] + 1
+    end = next((i for i in range(start, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+    directives = [(i, lines[i].split("#", 1)[0].strip())
+                  for i in range(start, end)
+                  if re.match(r"\s*(?:Server|Include)\s*=", lines[i])]
+    pattern = r"\s*Server\s*=\s*" + re.escape(OFFICIAL_SERVER) + r"(stable|testing)/?\s*"
+    if len(directives) != 1 or not re.fullmatch(pattern, directives[0][1]):
+        raise ValueError("Channel switching requires a single official Server in [seqlinux].")
+    index = directives[0][0]
+    directive, separator, comment = lines[index].partition("#")
+    lines[index] = re.sub(re.escape(OFFICIAL_SERVER) + r"(?:stable|testing)",
+                          OFFICIAL_SERVER + channel, directive) + separator + comment
+    updated = "".join(lines).encode("utf-8")
+    if updated != original:
+        fd, name = tempfile.mkstemp(prefix=".pacman.conf.", dir=path.parent)
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                os.fchown(stream.fileno(), metadata.st_uid, metadata.st_gid)
+                os.fchmod(stream.fileno(), stat.S_IMODE(metadata.st_mode))
+                stream.write(updated)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if path.read_bytes() != original:
+                raise ValueError("pacman.conf changed during channel selection. Try again.")
+            os.replace(name, path)
+        finally:
+            Path(name).unlink(missing_ok=True)
+    print(f"SeqLinux channel: {channel.title()}.")
+    print("Run sudo pacman -Syyu to refresh databases and upgrade from the selected channel.")
+    return 0
+
+
+def channel_menu():
+    print("SeqLinux update channel\n  1. Stable\n  2. Testing\n  0. Exit")
+    while True:
+        choice = input("Choose an update channel: ").strip()
+        if choice == "0":
+            return 0
+        if choice in CHANNELS:
+            if os.geteuid() == 0:
+                return set_channel(CHANNELS[choice])
+            return subprocess.run([SUDO, "/usr/bin/python3", "-I", INSTALLED_SCRIPT,
+                                   "_set-channel", CHANNELS[choice]]).returncode
+        print("Choose 0, 1 or 2.")
 
 
 def privileged(arguments):
@@ -135,10 +197,15 @@ def main(arguments=None):
     if arguments in (["--help"], ["-h"]):
         print("Update: open the update menu (update is also accepted).\n"
               "Use --status (or --Status) to show SeqLinux package versions from the local cache.\n"
+              "Use --channel to choose Stable or Testing.\n"
               "Choose everything, installed SeqLinux packages only, or system packages only.\n"
               "Pacman asks for confirmation. No AUR/Flatpak updates. No automatic repository setup or migration.")
         return 0
     try:
+        if len(arguments) == 2 and arguments[0] == "_set-channel":
+            return set_channel(arguments[1])
+        if arguments == ["--channel"]:
+            return channel_menu()
         if arguments in (["--status"], ["--Status"]):
             return seq_status()
         if arguments:
