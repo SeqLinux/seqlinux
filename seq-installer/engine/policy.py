@@ -132,12 +132,25 @@ def desktop_profiles(value):
     return tuple(name for name in DESKTOP_NAMES if name in value)
 
 
+GRAPHICAL_SOFTWARE = frozenset({"firefox", "chromium", "libreoffice-still", "vlc", "code"})
+
+
+def optional_software(choices):
+    selected = choices.get("software", [])
+    allowed = GRAPHICAL_SOFTWARE | {"git"} if desktop_profiles(choices["desktop"]) else {"git"}
+    if (not isinstance(selected, list) or len(selected) > len(allowed)
+            or any(not isinstance(name, str) or name not in allowed for name in selected)
+            or len(set(selected)) != len(selected)):
+        raise Refused("Choose supported additional software for the selected desktop.")
+    return selected
+
+
 def validate_choices(value, timezone_ids, keyboard_ids):
     if not isinstance(value, dict):
         raise Refused("Invalid installation choices.")
     expected = {"diskId", "timezone", "primaryKeyboard", "secondaryKeyboard", "desktop", "username",
                 "hostname", "automaticLogin", "confirmed", "bootloader", "installationMode", "partitions", "eraseDevice"}
-    if set(value) not in (expected, expected | {"spaceId"}):
+    if set(value) - {"spaceId", "software"} != expected:
         raise Refused("Unknown or missing installation fields.")
     for key in expected - {"automaticLogin", "confirmed", "desktop", "partitions"}:
         if not isinstance(value[key], str):
@@ -153,6 +166,7 @@ def validate_choices(value, timezone_ids, keyboard_ids):
         raise Refused("Choose a different secondary keyboard layout.")
     if not desktop_profiles(value["desktop"]) and value["automaticLogin"]:
         raise Refused("Automatic sign-in requires a desktop environment.")
+    optional_software(value)
     if value["bootloader"] not in ("systemd-boot", "grub"):
         raise Refused("Choose systemd-boot or GRUB.")
     from partitioning import validate_request
@@ -174,7 +188,7 @@ def validate_choices(value, timezone_ids, keyboard_ids):
 
 BASE_PACKAGES = ["base", "linux", "linux-firmware", "sudo", "networkmanager", "qemu-guest-agent",
                  "wpa_supplicant", "intel-ucode", "amd-ucode", "fastfetch", "python",
-                 "bash-completion", "fzf", "starship", "less", "git"]
+                 "bash-completion", "fzf", "starship", "less"]
 GRAPHICAL_PACKAGES = ["sddm", "mesa", "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber",
                       "polkit-kde-agent", "noto-fonts", "noto-fonts-emoji", "xdg-user-dirs", "dolphin",
                       "kitty", "upower", "rtkit", "adwaita-icon-theme", "breeze-cursors",
@@ -230,7 +244,7 @@ def archinstall_config(choices, disk, virtualization="none"):
             "locale_config": {"kb_layout": "", "sys_lang": "en_US", "sys_enc": "UTF-8"},
             "hostname": choices["hostname"], "kernels": ["linux"], "timezone": choices["timezone"],
             "network_config": {"type": "nm"}, "swap": {"enabled": True, "algorithm": "zstd"},
-            "packages": sorted(set(packages_for(choices["desktop"]) +
+            "packages": sorted(set(packages_for(choices["desktop"]) + optional_software(choices) +
                                     (["grub", "efibootmgr"] if choices["bootloader"] == "grub" else []))),
             "services": ["NetworkManager"] + (["sddm"] if profiles else [])
                         + (["qemu-guest-agent"] if virtualization in ("kvm", "qemu", "bochs") else [])

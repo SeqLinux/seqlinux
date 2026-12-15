@@ -64,6 +64,21 @@ QtObject {
     }
     property string diskId: ""
     property var desktop: ["seq"]
+    property var software: ["firefox"]
+    readonly property var softwareOptions: [
+        {id: "firefox", title: "Firefox"},
+        {id: "chromium", title: "Chromium"},
+        {id: "libreoffice-still", title: "LibreOffice"},
+        {id: "vlc", title: "VLC"},
+        {id: "code", title: "Code OSS"},
+        {id: "git", title: "Git"}
+    ].filter(option => hasDesktop || option.id === "git")
+    readonly property var selectedSoftware: softwareOptions.filter(option => software.includes(option.id))
+    onSoftwareChanged: reviewConfirmed = false
+
+    function toggleSoftware(id, checked) {
+        software = checked ? [...software.filter(name => name !== id), id] : software.filter(name => name !== id)
+    }
     property string hyprlandProfile: "seq"
     readonly property bool hasHyprland: desktop.includes("seq") || desktop.includes("hyprland")
     readonly property bool hasDesktop: desktop.length > 0
@@ -126,6 +141,10 @@ QtObject {
         {
             key: "desktop",
             title: t("Desktop", "Рабочий стол")
+        },
+        {
+            key: "software",
+            title: t("Software", "Программы")
         },
         {
             key: "user",
@@ -208,13 +227,13 @@ QtObject {
     readonly property bool canNext: {
         if (!isPreview && !backend.ready)
             return false
-        if (step >= 9)
+        if (step >= 10)
             return false
         if (step === 5)
             return selectedDisk !== null && !selectedDisk.source && partitionPlan.valid
-        if (step === 7)
-            return userValid
         if (step === 8)
+            return userValid
+        if (step === 9)
             return selectionsValid && userValid && reviewConfirmed
         return true
     }
@@ -265,6 +284,10 @@ QtObject {
             value: desktopName
         },
         {
+            label: t("Additional software", "Дополнительные программы"),
+            value: selectedSoftware.map(option => option.title).join(", ") || t("None", "Нет")
+        },
+        {
             label: t("User", "Пользователь"),
             value: username
         },
@@ -290,6 +313,7 @@ QtObject {
             primaryKeyboard: primaryKeyboard,
             secondaryKeyboard: secondaryKeyboard,
             desktop: desktop,
+            software: selectedSoftware.map(option => option.id),
             bootloader: bootloader,
             installationMode: installationMode,
             partitions: installationMode === "manual" ? customPartitions : [],
@@ -314,23 +338,23 @@ QtObject {
     function next() {
         if (!canNext)
             return false
-        if (step === 8) {
+        if (step === 9) {
             if (!backend.start())
                 return false
-            step = 9
+            step = 10
         } else
             step++
         return true
     }
     function back() {
-        if (step <= 0 || step >= 9 || backend.running)
+        if (step <= 0 || step >= 10 || backend.running)
             return false
         step--
         reviewConfirmed = false
         return true
     }
     function visit(index) {
-        if (index < 0 || index >= step || step >= 9 || backend.running)
+        if (index < 0 || index >= step || step >= 10 || backend.running)
             return false
         step = index
         reviewConfirmed = false
@@ -355,6 +379,7 @@ QtObject {
         diskId = ""
         hyprlandProfile = "seq"
         desktop = ["seq"]
+        software = ["firefox"]
         reviewConfirmed = false
         step = 0
         backend.reset()
@@ -396,7 +421,7 @@ QtObject {
     property Connections backendEvents: Connections {
         target: root.backend
         function onFinished() {
-            root.step = 10
+            root.step = 11
             root.forgetSecrets()
         }
     }

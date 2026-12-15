@@ -73,7 +73,7 @@ TestCase {
     }
     function test_04_review_requires_all_valid_choices_and_explicit_confirmation() {
         completeChoices()
-        flow.step = 8
+        flow.step = 9
         verify(!flow.canNext)
         verify(!flow.next())
         flow.reviewConfirmed = true
@@ -103,10 +103,10 @@ TestCase {
     }
     function test_07_simulation_has_no_navigation_or_reset_while_running() {
         completeChoices()
-        flow.step = 8
+        flow.step = 9
         flow.reviewConfirmed = true
         verify(flow.next())
-        compare(flow.step, 9)
+        compare(flow.step, 10)
         verify(runner.running)
         verify(!flow.back())
         verify(!flow.visit(1))

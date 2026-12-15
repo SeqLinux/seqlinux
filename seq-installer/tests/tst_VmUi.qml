@@ -74,7 +74,7 @@ Item {
             mock.ready = true
             app.controller.installationMode = "erase"
             app.controller.bootloader = "systemd-boot"
-            app.controller.step = 7
+            app.controller.step = 8
             app.controller.chooseDisk("fixture-vda")
             app.controller.username = "alex"
             for (let name of ["test-password", "confirm-password"]) {
@@ -83,7 +83,7 @@ Item {
                 keyClick("x")
             }
             verify(app.controller.next())
-            compare(app.controller.step, 8)
+            compare(app.controller.step, 9)
             verify(!app.controller.next())
             verify(findChild(app.contentItem, "erase-device-confirmation") === null)
             compare(app.controller.exportChoices().eraseDevice, "/dev/vda")
@@ -96,7 +96,7 @@ Item {
             verify(app.controller.reviewConfirmed)
             grabImage(app.contentItem).save("/tmp/seq-installer-qa/vm-summary-fixture.png")
             verify(app.controller.next())
-            compare(app.controller.step, 9)
+            compare(app.controller.step, 10)
             verify(mock.receivedTestPassword)
             verify(mock.receivedChoices.confirmed)
             compare(mock.receivedChoices.eraseDevice, "/dev/vda")
@@ -109,7 +109,7 @@ Item {
             mock.running = false
             mock.message = "TEST FAILURE: no disk operation was performed"
             wait(30)
-            compare(app.controller.step, 9)
+            compare(app.controller.step, 10)
             grabImage(app.contentItem).save("/tmp/seq-installer-qa/vm-failure-fixture.png")
             const dialog = findChild(app.contentItem, "diagnostics-dialog")
             verify(dialog !== null)
@@ -135,7 +135,7 @@ Item {
             mouseClick(region)
             verify(app.controller.canNext)
             compare(app.controller.exportChoices().spaceId, "fixture-gap")
-            app.controller.step = 8
+            app.controller.step = 9
             const checkbox = findChild(app.contentItem, "review-confirmation")
             verify(checkbox.text.indexOf("only in the selected unallocated space") >= 0)
             grabImage(app.contentItem).save("/tmp/seq-installer-qa/preserve-summary.png")
