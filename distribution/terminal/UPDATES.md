@@ -5,16 +5,19 @@ Run `seqlinux update` to open the terminal menu or `seqlinux help` to see the av
 Run `seqlinux update --channel` and choose **1** for Stable, **2** for Testing,
 or **0** to exit. The command changes the official server in
 `/etc/pacman.d/seqlinux.conf` when included, or directly in `/etc/pacman.conf`.
-Then run `sudo pacman -Syyu` to refresh the databases and upgrade. Switching
+The menu offers to refresh the databases and upgrade immediately. Choose yes
+to run `pacman -Syyu`, or no to keep the new channel and update later. Switching
 to Stable does not downgrade packages already installed from Testing.
 `Update` and `update` also open the update menu.
 
 Run `seqlinux update --status` (or `seqlinux update --Status`) to see the configured
-channel and compare installed SeqLinux packages with the available versions in
-the local pacman cache. The displayed timestamp belongs to the cached database
-file. This command works offline and needs no elevated permissions.
-In the status column, `✓` means the versions match and `↑` means the cache
-contains a newer version.
+channel and compare installed SeqLinux packages with a fresh, signed database
+from the official server. This command needs no elevated permissions and
+leaves pacman's database untouched. If the live database is unavailable or
+cannot be verified, the command labels its fallback as cached and shows the
+cache timestamp. The cache can still reflect a previous channel.
+In the status column, `✓` means the versions match and `↑` means a newer version
+is available in the displayed database.
 
 | Option | Action |
 | --- | --- |

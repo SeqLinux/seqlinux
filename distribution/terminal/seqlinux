@@ -9,7 +9,7 @@ case "${1:-help}" in
     help|-h|--help)
         printf '%s\n' 'Usage: seqlinux <command>' \
             '  update                     Open the SeqLinux update menu' \
-            '  update --status, --Status  Show installed and cached SeqLinux package versions' \
+            '  update --status, --Status  Check live SeqLinux package versions (cache fallback)' \
             '  update --channel            Choose Stable or Testing' \
             '  update --help              Show all update options' \
             '  help                       Show available commands'
