@@ -30,6 +30,6 @@ package_seqlinux-terminal() {
     license=('GPL-3.0-only')
     pkgdesc='SeqLinux defaults for Kitty and Bash, with update commands'
     depends=('kitty' 'bash' 'bash-completion' 'fastfetch' 'starship' 'fzf' 'less' 'pacman' 'sudo' 'python'
-             'git' 'ttf-jetbrains-mono-nerd' 'seqlinux-branding')
+             'git' 'ttf-jetbrains-mono-nerd' 'seqlinux-branding' 'seqlinux-keyring' 'curl' 'gnupg')
     cp -a "$srcdir/payload/seqlinux-terminal/." "$pkgdir/"
 }

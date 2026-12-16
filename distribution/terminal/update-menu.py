@@ -7,6 +7,7 @@ import re
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 from urllib.parse import urlsplit
 
@@ -15,8 +16,11 @@ PACMAN_CONF = "/usr/bin/pacman-conf"
 VERCMP = "/usr/bin/vercmp"
 SUDO = "/usr/bin/sudo"
 SEQ_PACKAGES = ("seqshell", "seqlinux-keyring", "seqlinux-branding", "seqlinux-terminal")
-OFFICIAL_SERVER = "https://packages.seqlinux.workers.dev/"
 CHANNELS = {"1": "stable", "2": "testing"}
+OFFICIAL_SERVERS = ("https://packages.seqlinux.workers.dev/", "https://packages.seqlinux.eu/")
+OFFICIAL_CHANNEL_URL = re.compile(
+    "(" + "|".join(map(re.escape, OFFICIAL_SERVERS)) + r")(stable|testing)/?")
+RELEASE_KEYRING = "/usr/share/pacman/keyrings/seqlinux.gpg"
 INSTALLED_SCRIPT = "/usr/share/seqlinux/terminal/update-menu.py"
 
 
@@ -46,13 +50,13 @@ def set_channel(channel):
     directives = [(i, lines[i].split("#", 1)[0].strip())
                   for i in range(start, end)
                   if re.match(r"\s*(?:Server|Include)\s*=", lines[i])]
-    pattern = r"\s*Server\s*=\s*" + re.escape(OFFICIAL_SERVER) + r"(stable|testing)/?\s*"
-    if len(directives) != 1 or not re.fullmatch(pattern, directives[0][1]):
+    pattern = r"Server\s*=\s*" + OFFICIAL_CHANNEL_URL.pattern
+    match = re.fullmatch(pattern, directives[0][1]) if len(directives) == 1 else None
+    if not match:
         raise ValueError("Channel switching requires a single official Server in [seqlinux].")
     index = directives[0][0]
     directive, separator, comment = lines[index].partition("#")
-    lines[index] = re.sub(re.escape(OFFICIAL_SERVER) + r"(?:stable|testing)",
-                          OFFICIAL_SERVER + channel, directive) + separator + comment
+    lines[index] = directive.replace(match[1] + match[2], match[1] + channel, 1) + separator + comment
     updated = "".join(lines).encode("utf-8")
     if updated != original:
         fd, name = tempfile.mkstemp(prefix=".pacman.conf.", dir=path.parent)
@@ -69,7 +73,6 @@ def set_channel(channel):
         finally:
             Path(name).unlink(missing_ok=True)
     print(f"SeqLinux channel: {channel.title()} ({path}).")
-    print("Run sudo pacman -Syyu to refresh databases and upgrade from the selected channel.")
     return 0
 
 
@@ -81,9 +84,15 @@ def channel_menu():
             return 0
         if choice in CHANNELS:
             if os.geteuid() == 0:
-                return set_channel(CHANNELS[choice])
-            return subprocess.run([SUDO, "/usr/bin/python3", "-I", INSTALLED_SCRIPT,
-                                   "_set-channel", CHANNELS[choice]]).returncode
+                result = set_channel(CHANNELS[choice])
+            else:
+                result = subprocess.run([SUDO, "/usr/bin/python3", "-I", INSTALLED_SCRIPT,
+                                         "_set-channel", CHANNELS[choice]]).returncode
+            if result:
+                return result
+            if input("Refresh package databases and upgrade now? [y/N] ").strip().lower() in ("y", "yes"):
+                return privileged(["-Syyu"])
+            return 0
         print("Choose 0, 1 or 2.")
 
 
@@ -142,9 +151,46 @@ def seq_update():
     return code
 
 
+def fetch_live_versions(servers):
+    """Fetch and verify the official catalog without changing pacman's database."""
+    for server in servers:
+        if not OFFICIAL_CHANNEL_URL.fullmatch(server):
+            continue
+        try:
+            with tempfile.TemporaryDirectory(prefix="seq-status-") as directory:
+                destination = Path(directory)
+                for filename in ("seqlinux.db", "seqlinux.db.sig"):
+                    subprocess.run(
+                        ["/usr/bin/curl", "--disable", "--fail", "--silent", "--show-error",
+                         "--proto", "=https", "--max-time", "5", "--max-filesize", str(4 * 1024**2),
+                         "--output", str(destination / filename),
+                         server.rstrip("/") + "/" + filename],
+                        check=True, capture_output=True, timeout=6)
+                subprocess.run(
+                    ["/usr/bin/gpgv", "--homedir", directory, "--keyring", RELEASE_KEYRING,
+                     destination / "seqlinux.db.sig", destination / "seqlinux.db"],
+                    check=True, capture_output=True, timeout=5)
+                versions = {}
+                with tarfile.open(destination / "seqlinux.db", "r:*") as archive:
+                    for entry in archive:
+                        if not entry.isfile() or not entry.name.endswith("/desc"):
+                            continue
+                        if entry.size > 64 * 1024:
+                            raise ValueError("Invalid package database entry")
+                        fields = dict(block.split("\n", 1) for block in
+                                      archive.extractfile(entry).read().decode().strip().split("\n\n"))
+                        versions[fields["%NAME%"]] = fields["%VERSION%"]
+                if versions:
+                    return versions
+        except (OSError, EOFError, ValueError, KeyError, tarfile.TarError, subprocess.SubprocessError):
+            continue
+    return None
+
+
 def seq_status():
     installed = dict(line.split(maxsplit=1) for line in read_command([PACMAN, "-Q"]).splitlines())
     available = {}
+    source = "unavailable"
     repositories = read_command([PACMAN_CONF, "--repo-list"]).splitlines()
     if "seqlinux" not in repositories:
         print("Channel: SeqLinux repository is not configured")
@@ -154,31 +200,41 @@ def seq_status():
         channels = {urlsplit(server).path.rstrip("/").rsplit("/", 1)[-1].lower() for server in servers}
         channel = next(iter(channels)).title() if channels in ({"stable"}, {"testing"}) else "Custom"
         print(f"Channel: {channel}")
-        db_path = Path(read_command([PACMAN_CONF, "DBPath"]).strip()) / "sync/seqlinux.db"
-        try:
-            timestamp = datetime.fromtimestamp(db_path.stat().st_mtime).astimezone()
-        except FileNotFoundError:
-            print("Cached database: unavailable (run a full system update to refresh it)")
+        live = fetch_live_versions(servers)
+        if live is not None:
+            available = live
+            source = "live"
+            print(f"Verified live database at: {datetime.now().astimezone():%Y-%m-%d %H:%M:%S %z}")
         else:
-            print(f"Cached database timestamp: {timestamp:%Y-%m-%d %H:%M:%S %z}")
-            for line in read_command([PACMAN, "-Sl", "seqlinux"]).splitlines():
-                _, name, version, *_ = line.split()
-                available[name] = version
+            print("Live database unavailable or unverified. The cache may reflect a previous channel.")
+            db_path = Path(read_command([PACMAN_CONF, "DBPath"]).strip()) / "sync/seqlinux.db"
+            try:
+                timestamp = datetime.fromtimestamp(db_path.stat().st_mtime).astimezone()
+                for line in read_command([PACMAN, "-Sl", "seqlinux"]).splitlines():
+                    _, name, version, *_ = line.split()
+                    available[name] = version
+            except (OSError, ValueError):
+                available.clear()
+                print("Cached database: unavailable")
+            else:
+                source = "cached"
+                print(f"Cached database timestamp: {timestamp:%Y-%m-%d %H:%M:%S %z}")
 
-    print(f"\n{'Package':<23} {'Installed':<19} {'Available (cached)':<21} Status")
+    heading = f"Available ({source})"
+    print(f"\n{'Package':<23} {'Installed':<19} {heading:<23} Status")
     for name in SEQ_PACKAGES:
         local_version = installed.get(name)
-        cached_version = available.get(name)
+        available_version = available.get(name)
         status = "—"
-        if local_version and cached_version:
-            comparison = int(read_command([VERCMP, local_version, cached_version]).strip())
+        if local_version and available_version:
+            comparison = int(read_command([VERCMP, local_version, available_version]).strip())
             if comparison < 0:
                 status = "↑ Update available"
             elif comparison == 0:
                 status = "✓ Up to date"
             else:
                 status = "Local version is newer"
-        print(f"{name:<23} {local_version or 'Not installed':<19} {cached_version or '—':<21} {status}")
+        print(f"{name:<23} {local_version or 'Not installed':<19} {available_version or '—':<23} {status}")
     return 0
 
 
@@ -205,8 +261,8 @@ def main(arguments=None):
     arguments = sys.argv[1:] if arguments is None else arguments
     if arguments in (["--help"], ["-h"]):
         print("Update: open the update menu (update is also accepted).\n"
-              "Use --status (or --Status) to show SeqLinux package versions from the local cache.\n"
-              "Use --channel to choose Stable or Testing.\n"
+              "Use --status (or --Status) to check live SeqLinux versions, with offline cache fallback.\n"
+              "Use --channel to choose Stable or Testing and optionally upgrade immediately.\n"
               "Choose everything, installed SeqLinux packages only, or system packages only.\n"
               "Pacman asks for confirmation. No AUR/Flatpak updates. No automatic repository setup or migration.")
         return 0
