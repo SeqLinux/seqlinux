@@ -204,7 +204,7 @@ GRAPHICAL_PACKAGES = ["sddm", "mesa", "pipewire", "pipewire-alsa", "pipewire-pul
 SEQ_PACKAGES = ["hyprland", "quickshell", "qt6-svg", "qt6-imageformats", "qt6-wayland", "awww", "hypridle", "hyprlock",
                 "swaync", "waybar", "wofi", "brightnessctl", "bluez", "bluez-utils", "python",
                 "python-gobject", "python-dasbus", "wl-clipboard", "cliphist", "grim", "slurp", "swappy",
-                "playerctl", "udiskie", "xdg-desktop-portal-hyprland"]
+                "playerctl", "udiskie", "xdg-utils", "xdg-desktop-portal-hyprland"]
 SEQ_PACKAGES += ["ttf-nerd-fonts-symbols-mono"]
 PLASMA_PACKAGES = ["plasma-desktop", "systemsettings", "plasma-nm", "plasma-pa", "bluedevil", "kscreen",
                    "xdg-desktop-portal-kde"]

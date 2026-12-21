@@ -3,7 +3,7 @@
 local mainMod = "SUPER"
 
 local terminal    = "kitty"
-local fileManager = "dolphin"
+local fileManager = [[if command -v dolphin >/dev/null 2>&1; then exec dolphin; fi; exec xdg-open "$HOME"]]
 local launcher    = "sh -c 'qs -c seqlinux ipc call launcher toggle >/dev/null 2>&1 || exec wofi --show drun --width 520 --height 420 --prompt Applications'"
 local browser     = "firefox"
 
