@@ -30,7 +30,7 @@ TestCase {
         flow.passwordMatches = true
     }
     function test_01_welcome_and_back_boundaries() {
-        compare(flow.steps.length, 11)
+        compare(flow.steps.length, 12)
         compare(flow.step, 0)
         verify(!flow.back())
         verify(flow.next())

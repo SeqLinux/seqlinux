@@ -50,6 +50,16 @@ class EnginePolicyTest(unittest.TestCase):
         with self.assertRaisesRegex(Refused, "sign-in requires"):
             validate_choices(value, {"Europe/Tallinn"}, {"us", "ru"})
 
+    def test_graphical_software_defaults_can_be_omitted(self):
+        value = choices(self.disk)
+        for selected in (["firefox", "dolphin"], ["filelight"]):
+            value["software"] = selected
+            checked = validate_choices(value, {"Europe/Tallinn"}, {"us", "ru"})
+            packages = archinstall_config(checked, self.disk)["packages"]
+            self.assertIn("kitty", packages)
+            for package in ("firefox", "dolphin", "filelight"):
+                self.assertEqual(package in packages, package in selected)
+
     def test_invalid_desktop_lists_are_rejected(self):
         for desktop in (["seq", "hyprland"], ["plasma", "plasma"], ["invalid"], [[]], None):
             with self.subTest(desktop=desktop), self.assertRaisesRegex(Refused, "desktop environments"):

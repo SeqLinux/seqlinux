@@ -50,9 +50,24 @@ Item {
             wait(60)
             grabImage(app.contentItem).save("/tmp/seq-installer-qa/" + name + ".png")
         }
+        function test_software_categories_and_optional_defaults() {
+            app.controller.step = 7
+            wait(50)
+            tryCompare(item("software-firefox"), "checked", true)
+            mouseClick(item("software-firefox"))
+            mouseClick(item("software-category-6"))
+            wait(50)
+            tryCompare(item("software-dolphin"), "checked", true)
+            compare(item("software-filelight").checked, false)
+            mouseClick(item("software-dolphin"))
+            mouseClick(item("software-filelight"))
+            compare(app.controller.selectedSoftware.map(option => option.id), ["filelight"])
+            mouseClick(item("software-category-0"))
+            tryCompare(item("software-firefox"), "checked", false)
+        }
         function test_01_concept_palette_and_all_pages_render() {
             compare(app.color.toString(), "#101715")
-            const names = ["welcome", "language", "location", "keyboard", "mode", "disk", "desktop", "user", "summary",
+            const names = ["welcome", "language", "location", "keyboard", "mode", "disk", "desktop", "software", "user", "summary",
                            "progress", "finish"]
             for (let index = 0; index < names.length; index++) {
                 app.controller.step = index
@@ -170,7 +185,7 @@ Item {
             typeInto("confirm-password", "x")
             verify(app.controller.userValid)
             next()
-            const name = item("summary-value-8")
+            const name = item("summary-value-9")
             compare(name.text, "<b>demo</b>")
             compare(name.textFormat, Text.PlainText)
             compare(app.controller.passwordLength, 1)

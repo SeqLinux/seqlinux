@@ -132,7 +132,15 @@ def desktop_profiles(value):
     return tuple(name for name in DESKTOP_NAMES if name in value)
 
 
-GRAPHICAL_SOFTWARE = frozenset({"firefox", "chromium", "libreoffice-still", "vlc", "code"})
+GRAPHICAL_SOFTWARE = frozenset({
+    "firefox", "chromium", "thunderbird",
+    "libreoffice-still", "okular",
+    "vlc", "haruna", "obs-studio", "audacity", "kdenlive",
+    "gimp", "krita", "inkscape",
+    "telegram-desktop", "discord",
+    "code", "kate",
+    "dolphin", "ark", "keepassxc", "filelight",
+})
 
 
 def optional_software(choices):
@@ -190,7 +198,7 @@ BASE_PACKAGES = ["base", "linux", "linux-firmware", "sudo", "networkmanager", "q
                  "wpa_supplicant", "intel-ucode", "amd-ucode", "fastfetch", "python",
                  "bash-completion", "fzf", "starship", "less"]
 GRAPHICAL_PACKAGES = ["sddm", "mesa", "pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber",
-                      "polkit-kde-agent", "noto-fonts", "noto-fonts-emoji", "xdg-user-dirs", "dolphin",
+                      "polkit-kde-agent", "noto-fonts", "noto-fonts-emoji", "xdg-user-dirs",
                       "kitty", "upower", "rtkit", "adwaita-icon-theme", "breeze-cursors",
                       "qt6-svg", "qt6-declarative", "xorg-xsetroot", "ttf-jetbrains-mono-nerd"]
 SEQ_PACKAGES = ["hyprland", "quickshell", "qt6-svg", "qt6-imageformats", "qt6-wayland", "awww", "hypridle", "hyprlock",

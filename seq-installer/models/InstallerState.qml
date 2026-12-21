@@ -64,15 +64,50 @@ QtObject {
     }
     property string diskId: ""
     property var desktop: ["seq"]
-    property var software: ["firefox"]
-    readonly property var softwareOptions: [
-        {id: "firefox", title: "Firefox"},
-        {id: "chromium", title: "Chromium"},
-        {id: "libreoffice-still", title: "LibreOffice"},
-        {id: "vlc", title: "VLC"},
-        {id: "code", title: "Code OSS"},
-        {id: "git", title: "Git"}
-    ].filter(option => hasDesktop || option.id === "git")
+    readonly property var defaultSoftware: ["firefox", "dolphin"]
+    property var software: defaultSoftware
+    readonly property var softwareCategories: [
+        {title: t("Internet", "Интернет"), apps: [
+            {id: "firefox", title: "Firefox"},
+            {id: "chromium", title: "Chromium"},
+            {id: "thunderbird", title: "Thunderbird"}
+        ]},
+        {title: t("Office", "Офис"), apps: [
+            {id: "libreoffice-still", title: "LibreOffice"},
+            {id: "okular", title: "Okular"}
+        ]},
+        {title: t("Multimedia", "Мультимедиа"), apps: [
+            {id: "vlc", title: "VLC"},
+            {id: "haruna", title: "Haruna"},
+            {id: "obs-studio", title: "OBS Studio"},
+            {id: "audacity", title: "Audacity"},
+            {id: "kdenlive", title: "Kdenlive"}
+        ]},
+        {title: t("Graphics", "Графика"), apps: [
+            {id: "gimp", title: "GIMP"},
+            {id: "krita", title: "Krita"},
+            {id: "inkscape", title: "Inkscape"}
+        ]},
+        {title: t("Chat", "Общение"), apps: [
+            {id: "telegram-desktop", title: "Telegram Desktop"},
+            {id: "discord", title: "Discord"}
+        ]},
+        {title: t("Development", "Разработка"), apps: [
+            {id: "code", title: "Code OSS"},
+            {id: "git", title: "Git"},
+            {id: "kate", title: "Kate"}
+        ]},
+        {title: t("Utilities", "Утилиты"), apps: [
+            {id: "dolphin", title: "Dolphin"},
+            {id: "ark", title: "Ark"},
+            {id: "keepassxc", title: "KeePassXC"},
+            {id: "filelight", title: "Filelight"}
+        ]}
+    ].map(category => ({
+        title: category.title,
+        apps: category.apps.filter(option => hasDesktop || option.id === "git")
+    })).filter(category => category.apps.length > 0)
+    readonly property var softwareOptions: softwareCategories.reduce((options, category) => options.concat(category.apps), [])
     readonly property var selectedSoftware: softwareOptions.filter(option => software.includes(option.id))
     onSoftwareChanged: reviewConfirmed = false
 
@@ -379,7 +414,7 @@ QtObject {
         diskId = ""
         hyprlandProfile = "seq"
         desktop = ["seq"]
-        software = ["firefox"]
+        software = defaultSoftware
         reviewConfirmed = false
         step = 0
         backend.reset()
