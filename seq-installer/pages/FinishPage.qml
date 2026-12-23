@@ -5,6 +5,8 @@ import "../theme"
 
 PageFrame {
     id: root
+    property bool reportingAvailable: false
+    signal reportRequested
     title: !controller.isPreview ? "SeqLinux is installed" : controller.t("Preview complete",
                                                                           "Предпросмотр завершён")
     subtitle: !controller.isPreview
@@ -68,5 +70,12 @@ PageFrame {
               ? "" :
                 root.controller.t("Test passwords and keyboard-test input have been cleared from the preview.",
                                   "Тестовые пароли и текст проверки клавиатуры очищены.")
+    }
+    ActionButton {
+        Layout.alignment: Qt.AlignHCenter
+        objectName: "success-report-button"
+        visible: root.reportingAvailable && !root.controller.isPreview
+        text: root.controller.t("Send report", "Отправить отчёт")
+        onClicked: root.reportRequested()
     }
 }

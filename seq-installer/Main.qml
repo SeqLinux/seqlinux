@@ -47,13 +47,13 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Alt+Right"
-        enabled: flow.step < 10 && !networkDialog.opened && !diagnosticsDialog.opened
+        enabled: flow.step < 10 && !networkDialog.opened && !diagnosticsDialog.opened && !reportDialog.opened
                  && !(flow.step === 9 && window.networkBackend && window.networkBackend.state.busy)
         onActivated: flow.next()
     }
     Shortcut {
         sequence: "Alt+Left"
-        enabled: flow.step > 0 && flow.step < 10 && !networkDialog.opened && !diagnosticsDialog.opened
+        enabled: flow.step > 0 && flow.step < 10 && !networkDialog.opened && !diagnosticsDialog.opened && !reportDialog.opened
         onActivated: flow.back()
     }
     NetworkDialog {
@@ -64,6 +64,11 @@ ApplicationWindow {
     DiagnosticsDialog {
         id: diagnosticsDialog
         backend: window.diagnosticsBackend
+    }
+    ReportDialog {
+        id: reportDialog
+        backend: window.diagnosticsBackend
+        controller: flow
     }
     Connections {
         target: window.installationBackend
@@ -288,9 +293,13 @@ ApplicationWindow {
                         }
                         ProgressPage {
                             controller: flow
+                            reportingAvailable: reportDialog.supported
+                            onReportRequested: reportDialog.showReport(true)
                         }
                         FinishPage {
                             controller: flow
+                            reportingAvailable: reportDialog.supported
+                            onReportRequested: reportDialog.showReport(false)
                         }
                     }
                 }

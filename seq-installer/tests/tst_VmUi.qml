@@ -52,6 +52,24 @@ Item {
         property string savedPath: ""
         property int reads: 0
         property int saves: 0
+        property bool sending: false
+        property string reportId: ""
+        property string reportStatus: ""
+        property string submittedReport: ""
+        function report(failed, desktop, stage, includeLog) {
+            const report = {result: failed ? "failure" : "success"}
+            if (includeLog)
+                report.diagnostic_log = text
+            return JSON.stringify(report)
+        }
+        function resetReport() {
+            reportId = ""
+            submittedReport = ""
+        }
+        function sendReport(preview) {
+            submittedReport = preview
+            reportId = "test-report-id"
+        }
         function refresh() { reads++ }
         function save() { saves++; savedPath = "/test-only/report.txt" }
     }
@@ -139,6 +157,39 @@ Item {
             const checkbox = findChild(app.contentItem, "review-confirmation")
             verify(checkbox.text.indexOf("only in the selected unallocated space") >= 0)
             grabImage(app.contentItem).save("/tmp/seq-installer-qa/preserve-summary.png")
+        }
+        function test_05_report_preview_requires_confirmation() {
+            for (const failed of [true, false]) {
+                mock.failed = failed
+                mock.completed = !failed
+                app.controller.step = failed ? 10 : 11
+                const diagnostics = findChild(app.contentItem, "diagnostics-dialog")
+                if (diagnostics.visible)
+                    diagnostics.close()
+                const button = findChild(app.contentItem, failed ? "failure-report-button" : "success-report-button")
+                tryVerify(() => button && button.visible)
+                button.forceActiveFocus()
+                keyClick(Qt.Key_Space)
+                const dialog = findChild(app.contentItem, "report-dialog")
+                tryCompare(dialog, "opened", true)
+                const preview = findChild(dialog, "report-preview")
+                compare(JSON.parse(preview.text).result, failed ? "failure" : "success")
+                compare(diagnosticMock.submittedReport, "")
+                verify(!("diagnostic_log" in JSON.parse(preview.text)))
+                if (failed) {
+                    const checkbox = findChild(dialog, "report-include-diagnostics")
+                    checkbox.forceActiveFocus()
+                    keyClick(Qt.Key_Space)
+                    compare(JSON.parse(preview.text).diagnostic_log, diagnosticMock.text)
+                }
+                const send = findChild(dialog, "report-send")
+                send.forceActiveFocus()
+                keyClick(Qt.Key_Space)
+                compare(diagnosticMock.submittedReport, preview.text)
+                verify(!send.enabled)
+                dialog.close()
+                tryCompare(dialog, "opened", false)
+            }
         }
         function cleanupTestCase() {
             app.close()
