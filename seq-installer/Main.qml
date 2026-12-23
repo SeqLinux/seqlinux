@@ -19,6 +19,7 @@ ApplicationWindow {
     property var networkBackend: null
     property var diagnosticsBackend: null
     property bool animationsEnabled: true
+    readonly property bool compactWindow: width < 960 || height < 680
     width: Math.min(1100, Screen.width - 60)
     height: Math.min(740, Screen.height - 90)
     minimumWidth: 880
@@ -83,7 +84,7 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
         Rectangle {
-            Layout.preferredWidth: 216
+            Layout.preferredWidth: window.compactWindow ? 192 : 216
             Layout.fillHeight: true
             color: InstallerTheme.sidebar
             ColumnLayout {
@@ -189,8 +190,8 @@ ApplicationWindow {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.margins: 29
-            spacing: 18
+            Layout.margins: window.compactWindow ? 20 : 29
+            spacing: window.compactWindow ? 12 : 18
             RowLayout {
                 Layout.fillWidth: true
                 Item {
@@ -199,7 +200,7 @@ ApplicationWindow {
                 ActionButton {
                     objectName: "diagnostics-button"
                     visible: window.diagnosticsBackend !== null
-                    text: "Diagnostics"
+                    text: flow.t("Diagnostics", "Диагностика")
                     onClicked: diagnosticsDialog.open()
                 }
                 ActionButton {

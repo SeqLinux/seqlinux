@@ -12,12 +12,12 @@ AbstractButton {
     property bool compact: false
     Accessible.name: heading
     Accessible.description: description
-    implicitHeight: compact ? 60 : 90
+    implicitHeight: Math.max(compact ? 54 : 86, contentItem.implicitHeight + topPadding + bottomPadding)
     implicitWidth: 300
     hoverEnabled: true
     opacity: enabled ? 1 : 0.45
     contentItem: RowLayout {
-        spacing: 15
+        spacing: root.compact ? 10 : 15
         Text {
             text: root.selected ? "●" : root.symbol
             color: root.selected ? InstallerTheme.accent : InstallerTheme.muted
@@ -26,7 +26,7 @@ AbstractButton {
             horizontalAlignment: Text.AlignHCenter
         }
         ColumnLayout {
-            spacing: 5
+            spacing: root.compact ? 3 : 5
             Layout.fillWidth: true
             Text {
                 Layout.fillWidth: true
@@ -56,7 +56,7 @@ AbstractButton {
             font.pixelSize: 18
         }
     }
-    padding: 16
+    padding: root.compact ? 10 : 16
     background: Rectangle {
         radius: InstallerTheme.radius
         color: root.selected ? InstallerTheme.selected : root.hovered ? InstallerTheme.hover :

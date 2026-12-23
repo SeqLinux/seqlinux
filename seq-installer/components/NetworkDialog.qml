@@ -26,15 +26,7 @@ Dialog {
     title: controller.t("Network & Wi-Fi", "Сеть и Wi-Fi")
     palette.text: InstallerTheme.text
     palette.windowText: InstallerTheme.text
-    header: Text {
-        text: root.title
-        color: InstallerTheme.text
-        font.family: InstallerTheme.font
-        font.pixelSize: 20
-        font.weight: Font.DemiBold
-        padding: 22
-        bottomPadding: 8
-    }
+    header: DialogTitle { text: root.title }
     Overlay.modal: Rectangle { color: "#99000000" }
     background: Rectangle {
         color: InstallerTheme.background

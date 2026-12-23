@@ -19,7 +19,7 @@ CheckBox {
         Text {
             anchors.centerIn: parent
             text: root.checked ? "✓" : ""
-            color: InstallerTheme.text
+            color: InstallerTheme.primaryText
             font.pixelSize: 13
         }
     }

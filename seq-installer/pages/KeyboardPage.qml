@@ -14,6 +14,7 @@ PageFrame {
     readonly property var filteredLayouts: controller.keyboards.filter(function (item) {
         return Search.matches([item.id, item.name].concat(item.languages || []), search.text)
     })
+    readonly property int keySize: compact ? 24 : 31
     readonly property var keys: {
         const diagrams = {
             us: ["Q W E R T Y U I O P", "A S D F G H J K L", "Z X C V B N M"],
@@ -94,13 +95,14 @@ PageFrame {
     Rectangle {
         visible: root.keys.length > 0
         Layout.fillWidth: true
-        Layout.preferredHeight: 157
+        implicitHeight: keyDiagram.implicitHeight + (root.compact ? 16 : 24)
         color: InstallerTheme.background
         radius: 10
         border.color: InstallerTheme.border
         Column {
+            id: keyDiagram
             anchors.centerIn: parent
-            spacing: 6
+            spacing: root.compact ? 4 : 6
             Repeater {
                 model: root.keys
                 Row {
@@ -112,8 +114,8 @@ PageFrame {
                         model: keyRow.modelData.split(" ")
                         Rectangle {
                             required property string modelData
-                            width: 31
-                            height: 31
+                            width: root.keySize
+                            height: root.keySize
                             radius: 5
                             color: InstallerTheme.surface
                             border.color: InstallerTheme.border
@@ -130,7 +132,7 @@ PageFrame {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 190
-                height: 23
+                height: root.compact ? 17 : 23
                 radius: 5
                 color: InstallerTheme.surface
                 border.color: InstallerTheme.border
