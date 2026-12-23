@@ -6,6 +6,8 @@ import "../theme"
 
 PageFrame {
     id: root
+    property bool reportingAvailable: false
+    signal reportRequested
     title: !controller.isPreview ? (controller.backend.failed ? "Installation stopped" :
                                                                 "Installing SeqLinux") : controller.t(
                                        "A preview of what’s next", "Как будет проходить установка")
@@ -82,5 +84,12 @@ PageFrame {
                 root.controller.t(
                     "This progress is driven by a local timer. No package manager, partition tool or privileged process is running.",
                     "Прогресс работает по локальному таймеру. Пакетный менеджер, программы разметки и привилегированные процессы не запускаются.")
+    }
+    ActionButton {
+        Layout.alignment: Qt.AlignHCenter
+        objectName: "failure-report-button"
+        visible: root.reportingAvailable && !root.controller.isPreview && root.controller.backend.failed
+        text: root.controller.t("Send report", "Отправить отчёт")
+        onClicked: root.reportRequested()
     }
 }

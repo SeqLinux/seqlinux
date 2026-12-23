@@ -12,11 +12,12 @@ AbstractButton {
     readonly property bool seq: previewStyle === "seq"
     readonly property bool gnome: previewStyle === "gnome"
     checkable: true
-    implicitHeight: 240
+    readonly property bool compact: width < 216
+    implicitHeight: Math.max(compact ? 190 : 224, contentItem.implicitHeight + topPadding + bottomPadding)
     hoverEnabled: true
     Accessible.name: heading
     Accessible.description: description
-    padding: 14
+    padding: compact ? 10 : 14
     background: Rectangle {
         radius: 10
         color: root.checked ? InstallerTheme.selected : root.hovered ? InstallerTheme.hover :
@@ -30,11 +31,11 @@ AbstractButton {
         }
     }
     contentItem: ColumnLayout {
-        spacing: 11
+        spacing: root.compact ? 7 : 9
         Rectangle {
             id: thumbnail
             Layout.fillWidth: true
-            Layout.preferredHeight: 115
+            Layout.preferredHeight: root.compact ? 86 : 110
             color: InstallerTheme.background
             border.color: InstallerTheme.border
             radius: InstallerTheme.radius
@@ -152,6 +153,7 @@ AbstractButton {
         Text {
             Layout.fillWidth: true
             text: root.heading
+            wrapMode: Text.Wrap
             color: InstallerTheme.text
             font.family: InstallerTheme.font
             font.pixelSize: 16

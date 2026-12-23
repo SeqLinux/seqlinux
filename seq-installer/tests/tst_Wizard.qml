@@ -50,9 +50,24 @@ Item {
             wait(60)
             grabImage(app.contentItem).save("/tmp/seq-installer-qa/" + name + ".png")
         }
+        function test_software_categories_and_optional_defaults() {
+            app.controller.step = 7
+            wait(50)
+            tryCompare(item("software-firefox"), "checked", true)
+            mouseClick(item("software-firefox"))
+            mouseClick(item("software-category-6"))
+            wait(50)
+            tryCompare(item("software-dolphin"), "checked", true)
+            compare(item("software-filelight").checked, false)
+            mouseClick(item("software-dolphin"))
+            mouseClick(item("software-filelight"))
+            compare(app.controller.selectedSoftware.map(option => option.id), ["filelight"])
+            mouseClick(item("software-category-0"))
+            tryCompare(item("software-firefox"), "checked", false)
+        }
         function test_01_concept_palette_and_all_pages_render() {
             compare(app.color.toString(), "#101715")
-            const names = ["welcome", "language", "location", "keyboard", "mode", "disk", "desktop", "user", "summary",
+            const names = ["welcome", "language", "location", "keyboard", "mode", "disk", "desktop", "software", "user", "summary",
                            "progress", "finish"]
             for (let index = 0; index < names.length; index++) {
                 app.controller.step = index
@@ -77,7 +92,8 @@ Item {
             mouseClick(item("desktop-plasma"))
             compare(app.controller.desktop, ["seq", "plasma"])
             next()
-            compare(app.controller.step, 7)
+            next()
+            compare(app.controller.step, 8)
             verify(!item("next-button").enabled)
             typeInto("username", "alex")
             typeInto("test-password", "preview42")
@@ -85,18 +101,18 @@ Item {
             verify(app.controller.userValid)
             screenshot("user-filled")
             next()
-            compare(app.controller.step, 8)
+            compare(app.controller.step, 9)
             verify(!item("next-button").enabled)
             mouseClick(item("review-confirmation"))
             verify(item("next-button").enabled)
             screenshot("summary-filled")
             next()
-            compare(app.controller.step, 9)
+            compare(app.controller.step, 10)
             verify(app.previewBackend.running)
             verify(!app.controller.back())
             wait(2300)
             screenshot("progress-running")
-            tryCompare(app.controller, "step", 10, 9000)
+            tryCompare(app.controller, "step", 11, 9000)
             compare(app.previewBackend.progress, 100)
             compare(item("test-password").text, "")
             compare(item("confirm-password").text, "")
@@ -109,7 +125,7 @@ Item {
             app.controller.language = "ru"
             app.width = 880
             app.height = 620
-            for (let index = 0; index < 9; index++) {
+            for (let index = 0; index < 10; index++) {
                 app.controller.step = index
                 screenshot("compact-ru-" + index)
                 const button = item("next-button")
@@ -163,13 +179,13 @@ Item {
             compare(layouts.count, 99)
         }
         function test_05_short_password_and_literal_summary() {
-            app.controller.step = 7
+            app.controller.step = 8
             typeInto("username", "<b>demo</b>")
             typeInto("test-password", "x")
             typeInto("confirm-password", "x")
             verify(app.controller.userValid)
             next()
-            const name = item("summary-value-8")
+            const name = item("summary-value-9")
             compare(name.text, "<b>demo</b>")
             compare(name.textFormat, Text.PlainText)
             compare(app.controller.passwordLength, 1)

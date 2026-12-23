@@ -19,6 +19,7 @@ ApplicationWindow {
     property var networkBackend: null
     property var diagnosticsBackend: null
     property bool animationsEnabled: true
+    readonly property bool compactWindow: width < 960 || height < 680
     width: Math.min(1100, Screen.width - 60)
     height: Math.min(740, Screen.height - 90)
     minimumWidth: 880
@@ -47,13 +48,13 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Alt+Right"
-        enabled: flow.step < 9 && !networkDialog.opened && !diagnosticsDialog.opened
-                 && !(flow.step === 8 && window.networkBackend && window.networkBackend.state.busy)
+        enabled: flow.step < 10 && !networkDialog.opened && !diagnosticsDialog.opened && !reportDialog.opened
+                 && !(flow.step === 9 && window.networkBackend && window.networkBackend.state.busy)
         onActivated: flow.next()
     }
     Shortcut {
         sequence: "Alt+Left"
-        enabled: flow.step > 0 && flow.step < 9 && !networkDialog.opened && !diagnosticsDialog.opened
+        enabled: flow.step > 0 && flow.step < 10 && !networkDialog.opened && !diagnosticsDialog.opened && !reportDialog.opened
         onActivated: flow.back()
     }
     NetworkDialog {
@@ -64,6 +65,11 @@ ApplicationWindow {
     DiagnosticsDialog {
         id: diagnosticsDialog
         backend: window.diagnosticsBackend
+    }
+    ReportDialog {
+        id: reportDialog
+        backend: window.diagnosticsBackend
+        controller: flow
     }
     Connections {
         target: window.installationBackend
@@ -78,7 +84,7 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
         Rectangle {
-            Layout.preferredWidth: 216
+            Layout.preferredWidth: window.compactWindow ? 192 : 216
             Layout.fillHeight: true
             color: InstallerTheme.sidebar
             ColumnLayout {
@@ -118,7 +124,7 @@ ApplicationWindow {
                         required property int index
                         Layout.fillWidth: true
                         implicitHeight: window.height < 680 ? 29 : 35
-                        enabled: flow.step < 9 && index < flow.step
+                        enabled: flow.step < 10 && index < flow.step
                         hoverEnabled: true
                         Accessible.name: modelData.title
                         onClicked: flow.visit(index)
@@ -184,8 +190,8 @@ ApplicationWindow {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.margins: 29
-            spacing: 18
+            Layout.margins: window.compactWindow ? 20 : 29
+            spacing: window.compactWindow ? 12 : 18
             RowLayout {
                 Layout.fillWidth: true
                 Item {
@@ -194,13 +200,13 @@ ApplicationWindow {
                 ActionButton {
                     objectName: "diagnostics-button"
                     visible: window.diagnosticsBackend !== null
-                    text: "Diagnostics"
+                    text: flow.t("Diagnostics", "Диагностика")
                     onClicked: diagnosticsDialog.open()
                 }
                 ActionButton {
                     objectName: "network-button"
                     visible: window.networkBackend !== null
-                    enabled: !flow.backend.running && flow.step < 9
+                    enabled: !flow.backend.running && flow.step < 10
                     text: flow.t("Network & Wi-Fi", "Сеть и Wi-Fi")
                     onClicked: networkDialog.open()
                 }
@@ -276,6 +282,9 @@ ApplicationWindow {
                         DesktopPage {
                             controller: flow
                         }
+                        SoftwarePage {
+                            controller: flow
+                        }
                         UserPage {
                             id: accountPage
                             controller: flow
@@ -285,9 +294,13 @@ ApplicationWindow {
                         }
                         ProgressPage {
                             controller: flow
+                            reportingAvailable: reportDialog.supported
+                            onReportRequested: reportDialog.showReport(true)
                         }
                         FinishPage {
                             controller: flow
+                            reportingAvailable: reportDialog.supported
+                            onReportRequested: reportDialog.showReport(false)
                         }
                     }
                 }
@@ -309,41 +322,41 @@ ApplicationWindow {
                 }
                 ActionButton {
                     objectName: "reset-preview"
-                    visible: flow.isPreview && flow.step === 10
+                    visible: flow.isPreview && flow.step === 11
                     text: flow.t("Start again", "Начать заново")
                     onClicked: flow.reset()
                 }
                 ActionButton {
                     objectName: "back-button"
-                    visible: flow.step > 0 && flow.step < 9
+                    visible: flow.step > 0 && flow.step < 10
                     text: flow.t("Back", "Назад")
                     onClicked: flow.back()
                 }
                 ActionButton {
                     objectName: "next-button"
-                    visible: flow.step !== 9 || (!flow.isPreview && flow.backend.failed)
-                    enabled: (flow.step === 10 || flow.canNext || (!flow.isPreview && flow.backend.failed))
-                             && !(flow.step === 8 && window.networkBackend && window.networkBackend.state.busy)
+                    visible: flow.step !== 10 || (!flow.isPreview && flow.backend.failed)
+                    enabled: (flow.step === 11 || flow.canNext || (!flow.isPreview && flow.backend.failed))
+                             && !(flow.step === 9 && window.networkBackend && window.networkBackend.state.busy)
                     primary: true
-                    text: !flow.isPreview && flow.step === 10 ? flow.t("Restart", "Перезагрузить") :
+                    text: !flow.isPreview && flow.step === 11 ? flow.t("Restart", "Перезагрузить") :
                           !flow.isPreview && flow.backend.failed ? flow.t("Shut down", "Выключить") :
                                                                                          !flow.isPreview
-                                                                                         && flow.step === 8
+                                                                                         && flow.step === 9
                                                                                          ? "Install SeqLinux" :
-                                                                                           flow.step === 10
+                                                                                           flow.step === 11
                                                                                            ? flow.t("Close preview",
                                                                                                     "Закрыть прототип") :
-                                                                                             flow.step === 8
+                                                                                             flow.step === 9
                                                                                              ? flow.t("Simulate installation",
                                                                                                       "Имитировать установку") :
                                                                                                flow.t("Next",
                                                                                                       "Далее")
                     onClicked: {
-                        if (!flow.isPreview && flow.step === 10)
+                        if (!flow.isPreview && flow.step === 11)
                             flow.backend.restart()
                         else if (!flow.isPreview && flow.backend.failed)
                             flow.backend.shutdown()
-                        else if (flow.step === 10)
+                        else if (flow.step === 11)
                             window.close()
                         else
                             flow.next()

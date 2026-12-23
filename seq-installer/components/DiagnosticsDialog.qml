@@ -13,11 +13,13 @@ Dialog {
     height: Math.min(650, parent ? parent.height - 36 : 650)
     modal: true
     title: "Installation diagnostics"
-    padding: 20
+    padding: 22
+    header: DialogTitle { text: root.title }
+    Overlay.modal: Rectangle { color: "#99000000" }
     onOpened: if (backend) backend.refresh()
     background: Rectangle {
         color: InstallerTheme.background
-        radius: 12
+        radius: 14
         border.color: InstallerTheme.border
     }
     contentItem: ColumnLayout {

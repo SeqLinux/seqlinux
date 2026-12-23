@@ -13,36 +13,54 @@ PageFrame {
                              "Проверьте выбранные настройки перед имитацией установки.")
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: rows.implicitHeight + 30
+        implicitHeight: rows.implicitHeight + 24
         color: InstallerTheme.surface
         radius: 10
         border.color: InstallerTheme.border
         ColumnLayout {
             id: rows
             anchors.fill: parent
-            anchors.margins: 15
-            spacing: 9
+            anchors.margins: 12
+            spacing: 0
             Repeater {
                 model: root.controller.summary
-                RowLayout {
+                ColumnLayout {
+                    id: summaryRow
                     required property var modelData
                     required property int index
                     Layout.fillWidth: true
-                    spacing: 18
-                    Text {
-                        Layout.preferredWidth: 120
-                        text: parent.modelData.label
-                        color: InstallerTheme.muted
-                        font.pixelSize: 11
-                    }
-                    Text {
+                    spacing: 0
+
+                    Rectangle {
+                        visible: summaryRow.index > 0
                         Layout.fillWidth: true
-                        objectName: "summary-value-" + parent.index
-                        textFormat: Text.PlainText
-                        text: parent.modelData.value
-                        color: InstallerTheme.text
-                        font.pixelSize: 11
-                        wrapMode: Text.Wrap
+                        implicitHeight: 1
+                        color: InstallerTheme.border
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: root.compact ? 4 : 5
+                        Layout.bottomMargin: root.compact ? 4 : 5
+                        spacing: 13
+                        Text {
+                            Layout.alignment: Qt.AlignTop
+                            Layout.preferredWidth: Math.min(174, rows.width * 0.38)
+                            Layout.maximumWidth: Layout.preferredWidth
+                            text: summaryRow.modelData.label
+                            color: InstallerTheme.muted
+                            font.pixelSize: 11
+                            wrapMode: Text.Wrap
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignTop
+                            Layout.fillWidth: true
+                            objectName: "summary-value-" + summaryRow.index
+                            textFormat: Text.PlainText
+                            text: summaryRow.modelData.value
+                            color: InstallerTheme.text
+                            font.pixelSize: 12
+                            wrapMode: Text.Wrap
+                        }
                     }
                 }
             }
